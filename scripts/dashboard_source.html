@@ -96,7 +96,7 @@
 
   <div class="oc-range" role="group" aria-label="차트 기간 선택">
     <span>차트 기간</span><button type="button" data-span="1" aria-pressed="false">1년</button><button type="button" data-span="3" aria-pressed="false">3년</button><button type="button" data-span="5" aria-pressed="false">5년</button><button type="button" data-span="" aria-pressed="true">전체</button>
-    <small>차트 아래 작은 그래프의 양 끝 손잡이를 끌거나 차트 위를 좌우로 끌면 그 구간만 보여요. 두 번 누르거나 '전체 보기'를 누르면 돌아옵니다.</small>
+    <small>차트 아래 막대의 양 끝 손잡이를 끌거나 차트 위를 좌우로 끌면 그 구간만 보여요. 두 번 누르거나 '전체 보기'를 누르면 돌아옵니다.</small>
   </div>
 
   <section class="oc-sec" id="read">
@@ -317,29 +317,31 @@
     svg.on('pointerleave', () => { tip.hidden = true; svg.select('.hover').attr('opacity', 0); });
   };
 
-  // 차트 아래 미니 슬라이더: 전체 기간을 작게 그리고, 양 끝 손잡이로 보이는 기간을 정한다
+  // 차트 아래 막대형 슬라이더: 전체 기간을 가로 막대로 두고, 양 끝 손잡이로 보이는 기간을 정한다
   const addNav = (el, rowsAll, xkey, series, rows, m, W) => {
-    const s = series.find((q) => rowsAll.filter((r) => num(r[q.key]) !== null).length > 1);
-    if (!s) return;
-    const NH = 38, xa = rowsAll.map((r) => pdate(r[xkey]));
-    const vals = rowsAll.map((r) => num(r[s.key])).filter((v) => v !== null);
-    const nx = d3.scaleUtc().domain(d3.extent(xa)).range([m.l, W - m.r]);
-    const ny = d3.scaleLinear().domain(d3.extent(vals)).range([NH - 5, 5]);
-    const nav = d3.select(el).append('svg').attr('class', 'oc-nav').attr('viewBox', `0 0 ${W} ${NH}`).attr('style', `height:${NH}px`).attr('aria-label', '보이는 기간 조절');
-    nav.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', NH).attr('fill', 'var(--oc-soft)').attr('rx', 3);
-    nav.append('path').attr('fill', 'none').attr('stroke', 'var(--oc-mute)').attr('stroke-width', 1)
-      .attr('d', d3.line().defined((r) => num(r[s.key]) !== null).x((r, i) => nx(xa[i])).y((r) => ny(num(r[s.key])))(rowsAll));
-    const brush = d3.brushX().extent([[m.l, 0], [W - m.r, NH]]).on('end', (ev) => {
-      if (!ev.sourceEvent) return;
-      if (!ev.selection) el.__zoom = null;
-      else { const [a, b] = ev.selection; if (b - a < 6) return; el.__zoom = [nx.invert(a), nx.invert(b)]; }
-      el.__redraw();
-    });
+    const xa = rowsAll.map((r) => pdate(r[xkey])).filter(Boolean);
+    if (xa.length < 2) return;
+    const NH = 40, full = d3.extent(xa);
+    const nx = d3.scaleUtc().domain(full).range([m.l, W - m.r]);
+    const ym = (d) => d3.utcFormat('%Y.%m')(d);
+    const nav = d3.select(el).append('svg').attr('class', 'oc-nav').attr('viewBox', `0 0 ${W} ${NH}`).attr('style', `height:${NH}px`).attr('aria-label', '보이는 기간 조절 막대');
+    nav.append('rect').attr('x', m.l).attr('y', 9).attr('width', W - m.l - m.r).attr('height', 6).attr('rx', 3).attr('fill', 'var(--oc-line)');
+    const cap = nav.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', NH - 3).attr('text-anchor', 'middle');
+    const brush = d3.brushX().extent([[m.l, 4], [W - m.r, 20]]).handleSize(14)
+      .on('brush', (ev) => { if (ev.selection) cap.text(`${ym(nx.invert(ev.selection[0]))} ~ ${ym(nx.invert(ev.selection[1]))}`); })
+      .on('end', (ev) => {
+        if (!ev.sourceEvent) return;
+        if (!ev.selection) el.__zoom = null;
+        else { const [a, b] = ev.selection; if (b - a < 6) return; el.__zoom = [nx.invert(a), nx.invert(b)]; }
+        el.__redraw();
+      });
     const g = nav.append('g').call(brush);
-    const cur = d3.extent(rows.map((r) => pdate(r[xkey])));
+    const cur = d3.extent(rows.map((r) => pdate(r[xkey])).filter(Boolean));
     g.call(brush.move, [nx(cur[0]), nx(cur[1])]);
-    g.select('.selection').attr('fill', 'var(--oc-teal)').attr('fill-opacity', 0.18).attr('stroke', 'var(--oc-teal)');
-    g.selectAll('.handle').attr('fill', 'var(--oc-teal)').attr('fill-opacity', 0.9).attr('rx', 2);
+    cap.text(`${ym(cur[0])} ~ ${ym(cur[1])}`);
+    g.select('.overlay').attr('cursor', 'pointer');
+    g.select('.selection').attr('fill', 'var(--oc-teal)').attr('fill-opacity', 0.55).attr('stroke', 'none').attr('rx', 3);
+    g.selectAll('.handle').attr('fill', 'var(--oc-teal)').attr('stroke', 'var(--color-bg)').attr('stroke-width', 2).attr('rx', 7);
   };
 
   // Line chart: series [{key,label,color,width}], rows sorted by x
