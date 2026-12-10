@@ -390,14 +390,18 @@
     if (opt.zero) lo = Math.min(0, lo);
     const pad = (hi - lo) * 0.08 || 1;
     const y = d3.scaleLinear().domain([opt.zero && lo >= 0 ? 0 : lo - pad, hi + pad]).nice().range([H - m.b, m.t]);
-    const x = d3.scaleUtc().domain(d3.extent(xs)).range([m.l, W - m.r]);
+    const x = d3.scaleUtc().domain(d3.extent(xs)).range([m.l + 14, W - m.r]);
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('style', `height:${H}px`);
     const yt = y.ticks(5);
     const g = svg.append('g').attr('class', 'grid');
     g.selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
     svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text((d) => opt.yfmt ? opt.yfmt(d) : d);
-    const xt = x.ticks(W < 520 ? 4 : 7);
-    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || d3.utcFormat((x.domain()[1] - x.domain()[0]) / 864e5 < 1100 ? '%y.%m' : '%Y'));
+    // 월·분기 자료를 3년 안쪽으로 볼 때는 눈금을 데이터 점에 맞춰, 끝에서부터 겹치지 않게 모두 표시
+    const spanD = (x.domain()[1] - x.domain()[0]) / 864e5, gapD = xs.length > 1 ? d3.median(d3.pairs(xs, (a, b) => (b - a) / 864e5)) : 0;
+    const snap = gapD >= 25 && spanD < 1100;
+    const step = Math.max(1, Math.ceil(xs.length * 36 / (W - m.l - m.r)));
+    const xt = snap ? xs.filter((d, i) => (xs.length - 1 - i) % step === 0) : x.ticks(W < 520 ? 4 : 7);
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || (snap && gapD >= 80 ? (d) => `'${d3.utcFormat('%y')(d)} ${Math.floor(d.getUTCMonth() / 3) + 1}Q` : d3.utcFormat(spanD < 1100 ? '%y.%m' : '%Y')));
     if (y.domain()[0] < 0 && y.domain()[1] > 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--oc-mute)').attr('stroke-width', 1);
     svg.append('line').attr('class', 'hover').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '3 3').attr('opacity', 0);
     if (!opt.noRange) addZoom(el, svg, x, m, H);
@@ -411,7 +415,7 @@
       svg.append('text').attr('x', mx - 4).attr('y', H - m.b - 6).attr('text-anchor', 'end').text(opt.mark.text);
     }
     const placed = [];
-    const free = (x0, y0, w) => x0 >= m.l - 2 && x0 + w <= W && !placed.some((q) => x0 < q[0] + q[2] && x0 + w > q[0] && Math.abs(y0 - q[1]) < 13) && y0 > 12 && y0 < H - m.b - 2;
+    const free = (x0, y0, w) => x0 >= m.l - 6 && x0 + w <= W && !placed.some((q) => x0 < q[0] + q[2] && x0 + w > q[0] && Math.abs(y0 - q[1]) < 13) && y0 > 12 && y0 < H - m.b - 2;
     const label = (cls, xx, yy, txt, color, anchor, alts) => {
       const w = String(txt).length * 7.2 + 4, x0 = anchor === 'middle' ? xx - w / 2 : xx;
       for (const dy of alts) if (free(x0, yy + dy, w)) { placed.push([x0, yy + dy, w]); svg.append('text').attr('class', cls).attr('x', xx).attr('y', yy + dy).attr('text-anchor', anchor).style('fill', color).text(txt); return; }
