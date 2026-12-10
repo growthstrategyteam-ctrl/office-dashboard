@@ -1,0 +1,562 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+/* VOICE work: an internal market brief read by colleagues every week
+   IDEA the team's own report deck (오피스 시장 현황 및 전망) turned into a live page
+   PICTURE KPI strip then charts under teal tab headers, as in the deck
+   COLOUR white ground, ink #161819, deck teal #00BBAB leads, grey and blue support, orange accent
+   TYPE Pretendard / Noto Sans KR, falling back to the dashboard sans
+   LAYOUT title + finding, 6 KPI tiles, two-column chart grid that stacks under 720px */
+.oc{--oc-teal:#00BBAB;--oc-ink:var(--color-fg);--oc-mute:var(--color-fg-muted);--oc-line:var(--color-border-line);--oc-soft:color-mix(in srgb,#00BBAB 10%,transparent);--oc-blue:#3D63F0;--oc-orange:#FF9F1C;--oc-grey:#9AA1A6;font-family:Pretendard,"Noto Sans KR",var(--font-anthropic-sans),sans-serif;color:var(--oc-ink)}
+.oc-head{display:grid;gap:6px;margin-bottom:20px}
+.oc-kicker{font-size:13px;color:var(--oc-mute);margin:0}
+.oc-title{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
+.oc-find{font-size:17px;margin:4px 0 0;max-width:70ch}
+.oc-find b{font-weight:700;color:var(--oc-teal);white-space:nowrap}
+.oc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:18px 0 28px}
+.oc-kpi{border:1px solid var(--oc-line);border-top:3px solid var(--oc-teal);border-radius:6px;padding:12px 14px;display:grid;gap:2px;background:var(--color-panel)}
+.oc-kpi.man{border-top-color:var(--oc-grey)}
+.oc-kpi h3{margin:0;font-size:13px;font-weight:600;color:var(--oc-mute)}
+.oc-kpi .v{font-size:clamp(24px,3vw,30px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-kpi .v small{font-size:14px;font-weight:600;margin-left:2px;color:var(--oc-mute)}
+.oc-kpi .c{font-size:13px;line-height:1.4;color:var(--oc-mute)}
+.oc-kpi .c b{font-weight:600}
+.oc-sec{margin:8px 0 30px}
+.oc-sec>h2{font-size:22px;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--oc-ink);letter-spacing:-.01em}
+.oc-sec>h2 span{color:var(--oc-teal);margin-right:8px}
+.oc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px 26px}
+.oc-card{display:grid;gap:8px;align-content:start}
+.oc-tab{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.oc-tab h3{margin:0;font-size:15px;font-weight:700;background:var(--oc-teal);color:#fff;padding:4px 12px;border-radius:2px}
+.oc-badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--oc-line);color:var(--oc-mute);white-space:nowrap}
+.oc-badge.auto{border-color:var(--oc-teal);color:var(--oc-teal)}
+.oc-card p.oc-note{margin:0;font-size:14px;color:var(--oc-mute)}
+.oc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--oc-mute);margin:0;padding:0;list-style:none}
+.oc-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.oc-legend i.sq{height:10px;width:10px}
+.oc-fig{position:relative;min-height:260px}
+.oc-fig svg{display:block;width:100%;height:260px;overflow:hidden}
+.oc-fig text{font-size:12px;fill:var(--cds-text-secondary,var(--oc-mute));font-family:inherit}
+.oc-fig .grid line{stroke:var(--cds-chart-grid,var(--oc-line))}
+.oc-fig .pt{font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--color-bg);stroke-width:3px}
+.oc-fig .end{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--color-bg);stroke-width:4px}
+.oc-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover,var(--color-bg));border:1px solid var(--cds-border,var(--oc-line));box-shadow:var(--cds-shadow-popover,0 2px 8px rgba(0,0,0,.15));border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.5;white-space:nowrap;z-index:2}
+.oc-tip b{display:block;font-size:12px}
+.oc-src{font-size:12px;color:var(--oc-mute);margin:0}
+.oc-foot{font-size:13px;color:var(--oc-mute);border-top:1px solid var(--oc-line);padding-top:12px;margin-top:10px}
+.oc-foot p{margin:4px 0}
+.oc-wide{grid-column:1/-1}
+.oc-read{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:n}
+.oc-read li{counter-increment:n;display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.55}
+.oc-read li::before{content:counter(n);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--oc-teal);color:#fff;font-size:12px;font-weight:700;margin-top:1px}
+.oc-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0}
+.oc-verdict b{font-size:22px;letter-spacing:-.01em}
+.oc-verdict span{font-size:13px;color:var(--oc-mute)}
+.oc-sig{width:100%;border-collapse:collapse;font-size:13px}
+.oc-sig th{text-align:left;font-weight:600;color:var(--oc-mute);padding:4px 6px;border-bottom:1px solid var(--oc-line)}
+.oc-sig td{padding:6px;border-bottom:1px solid var(--oc-line);vertical-align:top;overflow-wrap:anywhere}
+.oc-sig td.v{font-variant-numeric:tabular-nums;font-weight:600}
+.oc-dot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600}
+.oc-dot::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.oc-dot.landlord{color:#E07A00}.oc-dot.neutral{color:var(--oc-grey)}.oc-dot.tenant{color:var(--oc-blue)}
+.oc-hb{display:grid;gap:10px;font-size:13px}
+.oc-hb .row{display:grid;grid-template-columns:minmax(78px,92px) 1fr 1fr;gap:10px;align-items:center}
+.oc-hb .hd{color:var(--oc-mute);font-weight:600}
+.oc-hb .cell{display:flex;align-items:center;gap:6px;min-width:0}
+.oc-hb .bar{height:14px;border-radius:2px;flex:none;max-width:72%}
+.oc-hb .num{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 20px}
+.oc-trio h4{margin:0 0 2px;font-size:14px}
+.oc-assume{margin:0;padding-left:18px;font-size:13px;color:var(--oc-mute);display:grid;gap:3px}
+@media (max-width:600px){.oc-fig svg{height:220px}.oc-fig{min-height:220px}}
+</style>
+
+<div class="oc">
+  <header class="oc-head" id="top">
+    <p class="oc-kicker">경영지원본부 성장전략팀 · 매주 자동 갱신</p>
+    <h1 class="oc-title">오피스 시장 대시보드</h1>
+    <p class="oc-find" id="finding">기준금리 <b data-draw="f-base" data-source="kpi" data-field="base_rate" data-row="0">—</b>, 원/달러 <b data-draw="f-fx" data-source="kpi" data-field="usdkrw" data-row="0">—</b>(전주 대비 <span data-draw="f-fxchg" data-source="kpi" data-field="usdkrw_chg_w" data-row="0">—</span>), 서울 주요 권역 A급 오피스 공실률은 <b data-draw="f-vac" data-source="kpi" data-field="a_vac" data-row="0">—</b>입니다.</p>
+  </header>
+
+  <section class="oc-kpis" id="kpis" aria-label="핵심 지표">
+    <div class="oc-kpi" id="kpi-base"><h3>한국 기준금리</h3><div class="v"><span data-draw="k-base" data-source="kpi" data-field="base_rate" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-base-c">—</div></div>
+    <div class="oc-kpi" id="kpi-ktb"><h3>국고채 10년</h3><div class="v"><span data-draw="k-ktb" data-source="kpi" data-field="ktb_10y" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-ktb-c">—</div></div>
+    <div class="oc-kpi" id="kpi-fx"><h3>원/달러 환율</h3><div class="v"><span data-draw="k-fx" data-source="kpi" data-field="usdkrw" data-row="0">—</span><small>원</small></div><div class="c" data-draw="k-fx-c">—</div></div>
+    <div class="oc-kpi" id="kpi-cpi"><h3>소비자물가 상승률</h3><div class="v"><span data-draw="k-cpi" data-source="kpi" data-field="cpi_yoy" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-cpi-c">—</div></div>
+    <div class="oc-kpi" id="kpi-gdp"><h3>GDP 성장률(전년동기비)</h3><div class="v"><span data-draw="k-gdp" data-source="kpi" data-field="gdp_yoy" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-gdp-c">—</div></div>
+    <div class="oc-kpi man" id="kpi-vac"><h3>서울 A급 공실률</h3><div class="v"><span data-draw="k-vac" data-source="kpi" data-field="a_vac" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-vac-c">—</div></div>
+  </section>
+
+  <section class="oc-sec" id="read">
+    <h2><span>00</span>이번 주 시장 읽기</h2>
+    <div class="oc-grid">
+      <div class="oc-card" id="c-note">
+        <div class="oc-tab"><h3>주간 시장 코멘트</h3><span class="oc-badge auto" data-draw="note-date">매주 갱신</span></div>
+        <div data-draw="note" data-source="weekly_note"></div>
+        <p class="oc-src">매주 갱신 때 바뀐 숫자를 바탕으로 작성합니다. 해석은 참고용입니다.</p>
+      </div>
+      <div class="oc-card" id="c-phase">
+        <div class="oc-tab"><h3>시장 국면 신호등</h3><span class="oc-badge auto">자동 판정 · 기준 공개</span></div>
+        <div data-draw="phase" data-source="phase"></div>
+        <p class="oc-src">임대인 우위 신호 수에서 임차인 우위 신호 수를 뺀 값이 2 이상이면 임대인 우위, -2 이하면 임차인 우위, 그 사이는 균형으로 봅니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="oc-sec" id="macro">
+    <h2><span>01</span>거시 경제</h2>
+    <div class="oc-grid">
+      <div class="oc-card" id="c-krrates">
+        <div class="oc-tab"><h3>한국 금리</h3><span class="oc-badge auto">자동 · 한국은행 ECOS</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-grey)"></i>기준금리</li><li><i style="background:var(--oc-blue)"></i>국고채 3년</li><li><i style="background:var(--oc-teal)"></i>국고채 10년</li></ul>
+        <div class="oc-fig" data-draw="ch-krrates" data-source="kr_rates" role="img" aria-label="한국 기준금리와 국고채 3년·10년 금리 월별 추이"></div>
+        <p class="oc-src">월평균, % · 2019년~</p>
+      </div>
+      <div class="oc-card" id="c-fx">
+        <div class="oc-tab"><h3>원/달러 환율</h3><span class="oc-badge auto">자동 · ECOS 일별</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>원/달러(15:30 종가)</li></ul>
+        <div class="oc-fig" data-draw="ch-fx" data-source="fx_daily" role="img" aria-label="최근 2년 원/달러 환율 일별 추이"></div>
+        <p class="oc-src">원 · 최근 2년</p>
+      </div>
+      <div class="oc-card" id="c-krprice">
+        <div class="oc-tab"><h3>한국 물가 상승률</h3><span class="oc-badge auto">자동 · ECOS</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>소비자물가</li><li><i style="background:var(--oc-ink)"></i>생산자물가</li></ul>
+        <div class="oc-fig" data-draw="ch-krprice" data-source="kr_prices" role="img" aria-label="소비자물가와 생산자물가 전년동월비 추이"></div>
+        <p class="oc-src">전년동월비, % · 2019년~</p>
+      </div>
+      <div class="oc-card" id="c-gdp">
+        <div class="oc-tab"><h3>한국 GDP 성장률</h3><span class="oc-badge auto">자동 · ECOS</span></div>
+        <ul class="oc-legend"><li><i class="sq" style="background:var(--oc-teal)"></i>전기비(계절조정)</li><li><i style="background:var(--oc-ink)"></i>전년동기비</li></ul>
+        <div class="oc-fig" data-draw="ch-gdp" data-source="kr_gdp" role="img" aria-label="한국 실질 GDP 분기 성장률"></div>
+        <p class="oc-src">실질, % · 2019년~</p>
+      </div>
+      <div class="oc-card" id="c-wti">
+        <div class="oc-tab"><h3>국제유가(WTI)</h3><span class="oc-badge auto">자동 · FRED</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-orange)"></i>WTI 현물</li></ul>
+        <div class="oc-fig" data-draw="ch-wti" data-source="fx_daily" role="img" aria-label="최근 2년 WTI 유가 추이"></div>
+        <p class="oc-src">달러/배럴 · 최근 2년 · PPT의 WTI 선물(Investing.com) 대신 FRED 현물 가격</p>
+      </div>
+      <div class="oc-card" id="c-usrates">
+        <div class="oc-tab"><h3>미국 금리와 물가</h3><span class="oc-badge auto">자동 · FRED</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-grey)"></i>기준금리</li><li><i style="background:var(--oc-teal)"></i>국채 10년</li><li><i style="background:var(--oc-blue)"></i>CPI</li><li><i style="background:var(--oc-orange)"></i>Core PCE</li></ul>
+        <div class="oc-fig" data-draw="ch-us" data-source="us_macro" role="img" aria-label="미국 기준금리, 국채 10년, CPI, Core PCE 추이"></div>
+        <p class="oc-src">%, 물가는 전년동월비 · 2019년~</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="oc-sec" id="office">
+    <h2><span>02</span>오피스 시장</h2>
+    <div class="oc-grid">
+      <div class="oc-card" id="c-vac">
+        <div class="oc-tab"><h3>공실률 추이</h3><span class="oc-badge">A급 수동(CBRE) · 서울 전역 자동(R-ONE)</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>주요 권역 A급(CBRE)</li><li><i style="background:var(--oc-grey)"></i>서울 전역(부동산원)</li></ul>
+        <div class="oc-fig" data-draw="ch-vac" data-source="office_vacancy" role="img" aria-label="서울 오피스 공실률 분기 추이"></div>
+        <p class="oc-src">% · 부동산원은 2026년 3분기부터 표본이 바뀐 새 통계표 값이라 이전 분기와 바로 비교할 때 주의</p>
+      </div>
+      <div class="oc-card" id="c-rent">
+        <div class="oc-tab"><h3>평당 월 실질임대료</h3><span class="oc-badge">A급 수동(CBRE) · 서울 전역 자동(R-ONE)</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>GBD A급</li><li><i style="background:var(--oc-blue)"></i>CBD A급</li><li><i style="background:var(--oc-orange)"></i>YBD A급</li><li><i style="background:var(--oc-grey)"></i>권역 전체(도심·강남·여의도)</li></ul>
+        <div class="oc-fig" data-draw="ch-rent" data-source="office_rent" role="img" aria-label="권역별 평당 월 실질임대료 추이"></div>
+        <p class="oc-src">천원/평·월 · 실질임대료는 명목임대료에 임대 인센티브를 반영한 유효 임대료</p>
+      </div>
+      <div class="oc-card" id="c-deals">
+        <div class="oc-tab"><h3>상업용 부동산 거래규모</h3><span class="oc-badge">수동 · 코람코 R&amp;S, 알스퀘어</span></div>
+        <ul class="oc-legend"><li><i class="sq" style="background:var(--oc-teal)"></i>오피스</li><li><i class="sq" style="background:var(--oc-blue)"></i>물류</li><li><i class="sq" style="background:var(--oc-orange)"></i>리테일</li><li><i class="sq" style="background:var(--oc-grey)"></i>호텔</li></ul>
+        <div class="oc-fig" data-draw="ch-deals" data-source="office_deals" role="img" aria-label="자산 유형별 분기 거래규모 누적 막대"></div>
+        <p class="oc-src">조 원, 분기</p>
+      </div>
+      <div class="oc-card" id="c-supply">
+        <div class="oc-tab"><h3>연도별 Grade A 공급 예정</h3><span class="oc-badge">수동 · Colliers</span></div>
+        <ul class="oc-legend"><li><i class="sq" style="background:var(--oc-teal)"></i>CBD</li><li><i class="sq" style="background:var(--oc-blue)"></i>GBD</li><li><i class="sq" style="background:var(--oc-orange)"></i>YBD</li></ul>
+        <div class="oc-fig" data-draw="ch-supply" data-source="office_supply" role="img" aria-label="권역별 연도별 A급 오피스 공급 예정 면적"></div>
+        <p class="oc-src">만㎡ · 2029~2032년에 공급 집중</p>
+      </div>
+      <div class="oc-card" id="c-region">
+        <div class="oc-tab"><h3>권역별 공실률·임대료</h3><span class="oc-badge auto" data-draw="region-q">자동 · 한국부동산원 R-ONE</span></div>
+        <div data-draw="region" data-source="office_region"></div>
+        <p class="oc-src">공실률 %, 임대료는 3.3㎡(평)당 천 원(부동산원 ㎡당 값 × 3.3058). 부동산원 표본 전체라 A급만 본 민간 수치보다 낮게 나옵니다.</p>
+      </div>
+      <div class="oc-card" id="c-region-trend">
+        <div class="oc-tab"><h3>권역별 공실률 추이</h3><span class="oc-badge auto">자동 · 한국부동산원 R-ONE</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>CBD(도심)</li><li><i style="background:var(--oc-blue)"></i>GBD(강남)</li><li><i style="background:var(--oc-orange)"></i>YBD(여의도·마포)</li></ul>
+        <div class="oc-fig" data-draw="ch-region" data-source="office_region_trend" role="img" aria-label="서울 권역별 오피스 공실률 분기 추이"></div>
+        <p class="oc-src">% · 2026년 3분기부터 표본과 권역이 바뀌어(여의도마포 → 여의도) 선을 끊어 점으로 표시했습니다.</p>
+      </div>
+      <div class="oc-card oc-wide" id="c-outlook">
+        <div class="oc-tab"><h3>공실률 전망 시나리오 (1~2년)</h3><span class="oc-badge">기본 전망 수동 · Newmark Research</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-ink)"></i>실적</li><li><i style="background:var(--oc-teal)"></i>기본(Newmark 전망)</li><li><i class="sq" style="background:color-mix(in srgb,#00BBAB 22%,transparent)"></i>낙관~비관 범위</li></ul>
+        <div class="oc-trio">
+          <div><h4>CBD</h4><div class="oc-fig" data-draw="ch-out-cbd" data-source="vacancy_outlook" role="img" aria-label="CBD 공실률 실적과 시나리오별 전망"></div></div>
+          <div><h4>GBD</h4><div class="oc-fig" data-draw="ch-out-gbd" data-source="vacancy_outlook" role="img" aria-label="GBD 공실률 실적과 시나리오별 전망"></div></div>
+          <div><h4>YBD</h4><div class="oc-fig" data-draw="ch-out-ybd" data-source="vacancy_outlook" role="img" aria-label="YBD 공실률 실적과 시나리오별 전망"></div></div>
+        </div>
+        <ul class="oc-assume">
+          <li><b>기본</b>: Newmark Research 권역별 공실률 전망을 그대로 씁니다. CBD는 2029년 19.5%까지 오르는 경로입니다.</li>
+          <li><b>낙관</b>: 공급 일부가 늦춰지고 금리가 내려 임차 수요가 버틴다고 보고, 2026년 대비 기본 전망 변화폭의 절반만 반영합니다.</li>
+          <li><b>비관</b>: 공급이 일정대로 들어오고 경기 둔화로 수요가 줄어든다고 보고, 기본 변화폭의 1.5배에 해마다 0.5%p를 더합니다.</li>
+        </ul>
+        <p class="oc-src">% · 낙관·비관은 성장전략팀이 정한 단순 가정이며 예측 모델이 아닙니다. 실적·기본 전망 출처: Newmark Research.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="oc-sec" id="demand">
+    <h2><span>03</span>임차 수요·공급 선행지표</h2>
+    <div class="oc-grid">
+      <div class="oc-card" id="c-firms">
+        <div class="oc-tab"><h3>국내 활동기업 수</h3><span class="oc-badge">연 1회 · KOSIS 기업생태계 행정통계</span></div>
+        <div class="oc-fig" data-draw="ch-firms" data-source="active_firms" role="img" aria-label="연도별 국내 활동기업 수"></div>
+        <p class="oc-src">천 개</p>
+      </div>
+      <div class="oc-card" id="c-bsi">
+        <div class="oc-tab"><h3>기업 체감경기(BSI)</h3><span class="oc-badge auto">자동 · 한국은행 ECOS</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>전산업</li><li><i style="background:var(--oc-grey)"></i>비제조업</li></ul>
+        <div class="oc-fig" data-draw="ch-bsi" data-source="kr_bsi" role="img" aria-label="월별 전산업·비제조업 업황 BSI"></div>
+        <p class="oc-src">업황 실적 BSI, 100보다 낮으면 경기를 나쁘게 보는 기업이 더 많다는 뜻</p>
+      </div>
+      <div class="oc-card" id="c-emp">
+        <div class="oc-tab"><h3>서울·경기 고용률</h3><span class="oc-badge auto">자동 · KOSIS 경제활동인구조사</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>서울</li><li><i style="background:var(--oc-blue)"></i>경기</li></ul>
+        <div class="oc-fig" data-draw="ch-emp" data-source="kr_employment" role="img" aria-label="월별 서울·경기 고용률"></div>
+        <p class="oc-src">%, 15세 이상 인구 중 취업자 비율</p>
+      </div>
+      <div class="oc-card" id="c-build">
+        <div class="oc-tab"><h3>상업용 건축 착공·허가</h3><span class="oc-badge auto">자동 · 한국은행 ECOS</span></div>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>착공</li><li><i style="background:var(--oc-grey)"></i>허가</li></ul>
+        <div class="oc-fig" data-draw="ch-build" data-source="kr_construction" role="img" aria-label="전국 상업용 건축 착공·허가 연면적 최근 12개월 합계"></div>
+        <p class="oc-src">만㎡, 전국 상업용(업무시설 포함) 연면적의 최근 12개월 합계</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="oc-foot">
+    <p>청록 배지가 붙은 지표는 매주 한국은행 ECOS와 FRED에서 새로 받아옵니다. 회색 배지는 민간 리포트나 연간 통계라 분기·연 단위로 직접 입력합니다.</p>
+    <p>CBRE, Colliers, Newmark 등 민간 리서치 수치는 각 사 공개 보고서를 인용한 것이며, 저작권은 각 사에 있습니다.</p>
+    <p>각 숫자의 출처와 받은 시점은 오른쪽 위 출처(Sources)에서 확인할 수 있습니다.</p>
+  </footer>
+</div>
+
+<script>
+{
+  const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
+  const pdate = (s) => {
+    s = String(s);
+    let m = s.match(/^(\d{4})Q(\d)$/); if (m) return new Date(Date.UTC(+m[1], (+m[2] - 1) * 3 + 1, 15));
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    m = s.match(/^(\d{4})-(\d{2})$/); if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, 15));
+    m = s.match(/^(\d{4})E?$/); if (m) return new Date(Date.UTC(+m[1], 6, 1));
+    return null;
+  };
+  const lbl = (s) => { s = String(s); let m = s.match(/^(\d{4})Q(\d)$/); if (m) return `'${m[1].slice(2)} ${m[2]}Q`; m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return `${m[1]}.${m[2]}.${m[3]}`; m = s.match(/^(\d{4})-(\d{2})$/); if (m) return `${m[1]}.${m[2]}`; return s; };
+  const f1 = d3.format(',.1f'), f2 = d3.format(',.2f');
+  window.oc = { num, pdate, lbl, f1, f2 };
+
+  const tipOn = (el, svg, xs, xpos, rowsAt, title) => {
+    let tip = el.querySelector('.oc-tip');
+    if (!tip) { tip = document.createElement('div'); tip.className = 'oc-tip'; tip.hidden = true; el.appendChild(tip); }
+    svg.on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev);
+      let best = 0, bd = Infinity;
+      xs.forEach((x, i) => { const d = Math.abs(xpos(i) - mx); if (d < bd) { bd = d; best = i; } });
+      tip.replaceChildren();
+      const h = document.createElement('b'); h.textContent = title(best); tip.appendChild(h);
+      for (const [name, val, color] of rowsAt(best)) {
+        const line = document.createElement('div');
+        const sw = document.createElement('span'); sw.textContent = '● '; sw.style.color = color;
+        line.append(sw, `${name} ${val}`); tip.appendChild(line);
+      }
+      tip.hidden = false;
+      const W = el.clientWidth, tw = tip.offsetWidth;
+      const left = Math.min(Math.max(xpos(best) + 12, 0), W - tw);
+      tip.style.left = (xpos(best) + 12 + tw > W ? xpos(best) - tw - 12 : left) + 'px';
+      tip.style.top = '8px';
+      svg.select('.hover').attr('x1', xpos(best)).attr('x2', xpos(best)).attr('opacity', 1);
+    });
+    svg.on('pointerleave', () => { tip.hidden = true; svg.select('.hover').attr('opacity', 0); });
+  };
+
+  // Line chart: series [{key,label,color,width}], rows sorted by x
+  window.oc.line = (el, rows, xkey, series, opt = {}) => {
+    el.replaceChildren();
+    const W = el.clientWidth || 400, H = el.clientWidth < 520 ? 220 : 260;
+    const m = { t: 20, r: opt.endLabels === false ? 16 : 58, b: 24, l: 40 };
+    const xs = rows.map((r) => pdate(r[xkey]));
+    const bands = opt.bands || [];
+    const vals = [...series.map((s) => s.key), ...bands.flatMap((b) => [b.lo, b.hi])].flatMap((k) => rows.map((r) => num(r[k]))).filter((v) => v !== null);
+    if (!vals.length) { el.textContent = '—'; return; }
+    let lo = d3.min(vals), hi = d3.max(vals);
+    if (opt.zero) lo = Math.min(0, lo);
+    const pad = (hi - lo) * 0.08 || 1;
+    const y = d3.scaleLinear().domain([opt.zero && lo >= 0 ? 0 : lo - pad, hi + pad]).nice().range([H - m.b, m.t]);
+    const x = d3.scaleUtc().domain(d3.extent(xs)).range([m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('style', `height:${H}px`);
+    const yt = y.ticks(5);
+    const g = svg.append('g').attr('class', 'grid');
+    g.selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text((d) => opt.yfmt ? opt.yfmt(d) : d);
+    const xt = x.ticks(W < 520 ? 4 : 7);
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || d3.utcFormat('%Y'));
+    if (y.domain()[0] < 0 && y.domain()[1] > 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--oc-mute)').attr('stroke-width', 1);
+    svg.append('line').attr('class', 'hover').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '3 3').attr('opacity', 0);
+    for (const b of bands) {
+      svg.append('path').attr('fill', b.color).attr('stroke', 'none')
+        .attr('d', d3.area().defined((r) => num(r[b.lo]) !== null && num(r[b.hi]) !== null).x((r, i) => x(xs[i])).y0((r) => y(num(r[b.lo]))).y1((r) => y(num(r[b.hi])))(rows));
+    }
+    if (opt.mark) {
+      const mx = x(pdate(opt.mark.at));
+      svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '2 3');
+      svg.append('text').attr('x', mx - 4).attr('y', m.t - 6).attr('text-anchor', 'end').text(opt.mark.text);
+    }
+    const placed = [];
+    const free = (x0, y0, w) => x0 >= m.l - 2 && x0 + w <= W && !placed.some((q) => x0 < q[0] + q[2] && x0 + w > q[0] && Math.abs(y0 - q[1]) < 13) && y0 > 12 && y0 < H - m.b - 2;
+    const label = (cls, xx, yy, txt, color, anchor, alts) => {
+      const w = String(txt).length * 7.2 + 4, x0 = anchor === 'middle' ? xx - w / 2 : xx;
+      for (const dy of alts) if (free(x0, yy + dy, w)) { placed.push([x0, yy + dy, w]); svg.append('text').attr('class', cls).attr('x', xx).attr('y', yy + dy).attr('text-anchor', anchor).style('fill', color).text(txt); return; }
+    };
+    const P = series.map((s) => rows.map((r, i) => [xs[i], num(r[s.key])]));
+    series.forEach((s, si) => {
+      svg.append('path').attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', s.width || 2).attr('stroke-dasharray', s.dash || null)
+        .attr('d', d3.line().defined((d) => d[1] !== null).x((d) => x(d[0])).y((d) => y(d[1]))(P[si]));
+    });
+    series.forEach((s, si) => {
+      const last = [...P[si]].reverse().find((d) => d[1] !== null);
+      if (!last || opt.endLabels === false || s.noEnd) return;
+      svg.append('circle').attr('cx', x(last[0])).attr('cy', y(last[1])).attr('r', 3).attr('fill', s.color);
+      label('end', x(last[0]) + 6, y(last[1]) + 4, opt.efmt ? opt.efmt(last[1]) : f1(last[1]), s.color, 'start', [0, -12, 12, -24, 24]);
+    });
+    const pf = opt.pfmt || d3.format(',.2~f');
+    series.forEach((s, si) => {
+      const pts = P[si], n = pts.length;
+      const stride = Math.max(1, Math.ceil(n * 34 / (W - m.l - m.r)));
+      for (let i = n - 1 - stride; i >= 0; i -= stride) {
+        const d = pts[i]; if (d[1] === null) continue;
+        svg.append('circle').attr('cx', x(d[0])).attr('cy', y(d[1])).attr('r', 2).attr('fill', s.color);
+        label('pt', x(d[0]), y(d[1]), pf(d[1]), s.color, 'middle', si % 2 ? [14, -6] : [-6, 14]);
+      }
+    });
+    tipOn(el, svg, xs, (i) => x(xs[i]), (i) => [...series.filter((s) => !opt.tipSkipNull || num(rows[i][s.key]) !== null).map((s) => [s.label, num(rows[i][s.key]) === null ? '—' : (opt.efmt || f2)(num(rows[i][s.key])), s.color]), ...bands.filter((b) => num(rows[i][b.lo]) !== null).map((b) => [b.label, `${(opt.efmt || f1)(num(rows[i][b.lo]))} ~ ${(opt.efmt || f1)(num(rows[i][b.hi]))}`, b.tip || b.color])], (i) => lbl(rows[i][xkey]));
+  };
+
+  // Bar chart: stacked when series > 1; optional overlay line series
+  window.oc.bars = (el, rows, xkey, series, opt = {}) => {
+    el.replaceChildren();
+    const W = el.clientWidth || 400, H = el.clientWidth < 520 ? 220 : 260;
+    const m = { t: 20, r: 24, b: 24, l: 40 };
+    const keys = rows.map((r) => String(r[xkey]));
+    const x = d3.scaleBand().domain(keys).range([m.l, W - m.r]).padding(0.25);
+    const tot = rows.map((r) => series.reduce((a, s) => a + Math.max(0, num(r[s.key]) || 0), 0));
+    const neg = rows.map((r) => series.reduce((a, s) => a + Math.min(0, num(r[s.key]) || 0), 0));
+    const lineVals = (opt.lines || []).flatMap((s) => rows.map((r) => num(r[s.key]))).filter((v) => v !== null);
+    const y = d3.scaleLinear().domain([Math.min(0, d3.min(neg), d3.min(lineVals) ?? 0), Math.max(d3.max(tot), d3.max(lineVals) ?? 0) * 1.08]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('style', `height:${H}px`);
+    const yt = y.ticks(5);
+    svg.append('g').attr('class', 'grid').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text((d) => d);
+    const every = Math.ceil(keys.length / (W < 520 ? 4 : 8));
+    svg.append('g').selectAll('text').data(keys.filter((k, i) => opt.allTicks || i % every === 0)).join('text').attr('x', (k) => x(k) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || ((k) => k.slice(0, 4)));
+    rows.forEach((r, i) => {
+      let up = 0, dn = 0;
+      for (const s of series) {
+        const v = num(r[s.key]) || 0;
+        const y0 = v >= 0 ? up : dn, y1 = y0 + v;
+        if (v >= 0) up = y1; else dn = y1;
+        svg.append('rect').attr('x', x(keys[i])).attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.abs(y(y0) - y(y1))).attr('fill', s.color);
+      }
+    });
+    if (y.domain()[0] < 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--oc-mute)');
+    for (const s of opt.lines || []) {
+      svg.append('path').attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2)
+        .attr('d', d3.line().defined((r) => num(r[s.key]) !== null).x((r) => x(String(r[xkey])) + x.bandwidth() / 2).y((r) => y(num(r[s.key])))(rows));
+    }
+    const bstride = Math.max(1, Math.ceil(keys.length * 30 / (W - m.l - m.r)));
+    const bf = opt.lastLabel || ((r, t) => d3.format(',.2~f')(t));
+    for (let i = keys.length - 1; i >= 0; i -= bstride) {
+      const t = series.length === 1 ? (num(rows[i][series[0].key]) || 0) : tot[i];
+      svg.append('text').attr('class', i === keys.length - 1 ? 'end' : 'pt').attr('x', x(keys[i]) + x.bandwidth() / 2).attr('y', t < 0 ? y(t) + 13 : y(t) - 5).attr('text-anchor', 'middle').style('fill', 'var(--oc-ink)').text(bf(rows[i], t));
+    }
+    svg.append('line').attr('class', 'hover').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '3 3').attr('opacity', 0);
+    const all = [...series, ...(opt.lines || [])];
+    tipOn(el, svg, keys, (i) => x(keys[i]) + x.bandwidth() / 2, (i) => all.map((s) => [s.label, num(rows[i][s.key]) === null ? '—' : f2(num(rows[i][s.key])), s.color]), (i) => lbl(rows[i][xkey]));
+  };
+}
+</script>
+
+<script>
+{
+  const { num } = window.oc;
+  dash.calc('kpi', {
+    title: '핵심 지표 최신값',
+    description: '각 자료의 가장 최근 값과 직전 기간 대비 변화(환율은 7일 전 대비)',
+    inputs: ['kr_rates', 'fx_daily', 'kr_prices', 'kr_gdp', 'office_vacancy'],
+    fn: (rates, fx, prices, gdp, vacancy) => {
+      const lastOf = (rows, key) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] !== null && rows[i][key] !== '' && rows[i][key] !== undefined) return i; return -1; };
+      const pick = (rows, key, per) => { const i = lastOf(rows, key); if (i < 0) return {}; const prev = i > 0 ? +rows[i - 1][key] : null; return { v: +rows[i][key], p: rows[i][per], d: prev === null ? null : Math.round((+rows[i][key] - prev) * 100) / 100 }; };
+      const b = pick(rates, 'base_rate', 'month'), k = pick(rates, 'ktb_10y', 'month'), c = pick(prices, 'cpi_yoy', 'month'), g = pick(gdp, 'gdp_yoy', 'quarter'), a = pick(vacancy, 'a_grade_cbre', 'quarter');
+      const fi = lastOf(fx, 'usdkrw');
+      let fxv = null, fxd = null, fxp = null;
+      if (fi >= 0) {
+        fxv = +fx[fi].usdkrw; fxp = fx[fi].date;
+        const cut = new Date(new Date(fxp + 'T00:00:00Z').getTime() - 7 * 864e5);
+        for (let j = fi; j >= 0; j--) if (new Date(fx[j].date + 'T00:00:00Z') <= cut) { fxd = Math.round((fxv - +fx[j].usdkrw) * 10) / 10; break; }
+      }
+      return [{ base_rate: b.v, base_period: b.p, base_chg: b.d, ktb_10y: k.v, ktb_period: k.p, ktb_chg: k.d, usdkrw: fxv, usdkrw_date: fxp, usdkrw_chg_w: fxd, cpi_yoy: c.v, cpi_period: c.p, cpi_chg: c.d, gdp_yoy: g.v, gdp_period: g.p, gdp_chg: g.d, a_vac: a.v, a_vac_period: a.p, a_vac_chg: a.d }];
+    }
+  });
+
+  dash.calc('phase', {
+    title: '시장 국면 신호',
+    description: '공실률·임대료·금리·공급 지표별로 임대인 우위(landlord), 균형(neutral), 임차인 우위(tenant)를 판정한 표. 기준은 rule 열에 있음',
+    inputs: ['office_vacancy', 'office_rent', 'kr_rates', 'office_supply'],
+    fn: (vac, rent, rates, supply) => {
+      const out = [];
+      const sig = (v, lo, hi, lowIsLandlord = true) => v === null || Number.isNaN(v) ? 'neutral' : v <= lo ? (lowIsLandlord ? 'landlord' : 'tenant') : v >= hi ? (lowIsLandlord ? 'tenant' : 'landlord') : 'neutral';
+      const ok = (x) => x !== null && x !== '' && x !== undefined && !Number.isNaN(+x);
+      const va = vac.filter((r) => ok(r.a_grade_cbre)), vs = vac.filter((r) => ok(r.seoul_reb));
+      if (va.length) {
+        const a = va[va.length - 1];
+        out.push({ name: 'A급 공실률 수준', value: `${(+a.a_grade_cbre).toFixed(1)}% (${a.quarter})`, rule: '5% 이하 임대인 · 10% 초과 임차인', signal: sig(+a.a_grade_cbre, 5, 10.0001), src: 'CBRE' });
+        const b = va.find((r) => r.quarter === `${+a.quarter.slice(0, 4) - 1}${a.quarter.slice(4)}`);
+        if (b) { const d = Math.round((+a.a_grade_cbre - +b.a_grade_cbre) * 10) / 10; out.push({ name: 'A급 공실률 1년 변화', value: `${d > 0 ? '+' : ''}${d.toFixed(1)}%p`, rule: '-0.5%p 이하 임대인 · +0.5%p 이상 임차인', signal: sig(d, -0.5, 0.5), src: 'CBRE' }); }
+      }
+      if (vs.length) { const r = vs[vs.length - 1]; out.push({ name: '서울 전역 공실률', value: `${(+r.seoul_reb).toFixed(1)}% (${r.quarter})`, rule: '5% 이하 임대인 · 8% 초과 임차인', signal: sig(+r.seoul_reb, 5, 8.0001), src: '한국부동산원' }); }
+      const segs = [...new Set(rent.filter((r) => /A급$/.test(r.segment)).map((r) => r.segment))];
+      const g = segs.map((sg) => { const rr = rent.filter((r) => r.segment === sg && ok(r.rent_k_per_pyeong)); const l = rr[rr.length - 1]; const p = l && rr.find((r) => r.quarter === `${+l.quarter.slice(0, 4) - 1}${l.quarter.slice(4)}`); return p ? (+l.rent_k_per_pyeong / +p.rent_k_per_pyeong - 1) * 100 : null; }).filter((v) => v !== null);
+      if (g.length) { const v = g.reduce((a, b) => a + b, 0) / g.length; out.push({ name: 'A급 임대료 1년 상승률', value: `${v > 0 ? '+' : ''}${v.toFixed(1)}%`, rule: '3% 이상 임대인 · 0% 이하 임차인 (CBD·GBD·YBD 평균)', signal: sig(v, 0, 3, false), src: 'CBRE' }); }
+      const rk = rates.filter((r) => ok(r.ktb_10y));
+      if (rk.length > 6) { const l = rk[rk.length - 1], p = rk[rk.length - 7]; const d = Math.round((+l.ktb_10y - +p.ktb_10y) * 100) / 100; out.push({ name: '국고채 10년 6개월 변화', value: `${d > 0 ? '+' : ''}${d.toFixed(2)}%p`, rule: '-0.25%p 이하 임대인 · +0.25%p 이상 임차인 (금리 하락은 자산가치·확장 수요에 유리)', signal: sig(d, -0.25, 0.25), src: '한국은행' }); }
+      const tot = supply.map((r) => ({ y: +r.year, v: ['cbd', 'gbd', 'ybd'].reduce((a, k) => a + (+r[k] || 0), 0) }));
+      if (tot.length >= 4) {
+        const avg = tot.reduce((a, r) => a + r.v, 0) / tot.length;
+        const win = (a, b) => { const w = tot.slice(a, b); return w.reduce((s, r) => s + r.v, 0) / w.length; };
+        const n2 = win(0, 2), n4 = win(2, 4);
+        out.push({ name: `신규 공급 ${tot[0].y}~${tot[1].y}년`, value: `연 ${n2.toFixed(0)}만㎡ (평균의 ${(n2 / avg).toFixed(1)}배)`, rule: `${tot[0].y}~${tot[tot.length - 1].y}년 연평균의 0.8배 이하 임대인 · 1.2배 이상 임차인`, signal: sig(n2 / avg, 0.8, 1.2), src: 'Colliers' });
+        out.push({ name: `신규 공급 ${tot[2].y}~${tot[3].y}년 (선행)`, value: `연 ${n4.toFixed(0)}만㎡ (평균의 ${(n4 / avg).toFixed(1)}배)`, rule: '같은 기준, 3~4년 뒤를 미리 보는 경고 신호', signal: sig(n4 / avg, 0.8, 1.2), src: 'Colliers' });
+      }
+      const sc = out.reduce((a, r) => a + (r.signal === 'landlord' ? 1 : r.signal === 'tenant' ? -1 : 0), 0);
+      const verdict = sc >= 2 ? 'landlord' : sc <= -2 ? 'tenant' : 'neutral';
+      return out.map((r) => ({ ...r, score: sc, verdict }));
+    }
+  });
+
+  const K = () => { const d = dash.data('kpi'); return d.status === 'ok' && d.data && d.data[0] ? d.data[0] : null; };
+  const sk = (el) => el.classList.remove('dash-skeleton');
+  const put = (name, f) => dash.draw(name, (el) => { const r = K(); el.textContent = r ? f(r) : '—'; });
+  const sgn = (v, unit, dp = 2) => (v === null || v === undefined ? '' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '– ') + Math.abs(v).toFixed(dp) + unit);
+  const p = window.oc.lbl;
+
+  put('f-base', (r) => `${r.base_rate.toFixed(2)}%`);
+  put('f-fx', (r) => `${d3.format(',.1f')(r.usdkrw)}원`);
+  put('f-fxchg', (r) => (r.usdkrw_chg_w === null ? '—' : `${r.usdkrw_chg_w > 0 ? '+' : ''}${d3.format(',.1f')(r.usdkrw_chg_w)}원`));
+  put('f-vac', (r) => `${r.a_vac.toFixed(1)}%(${p(r.a_vac_period)})`);
+  put('k-base', (r) => r.base_rate.toFixed(2));
+  put('k-base-c', (r) => `${p(r.base_period)} · 전월 대비 ${sgn(r.base_chg, '%p')}`);
+  put('k-ktb', (r) => r.ktb_10y.toFixed(2));
+  put('k-ktb-c', (r) => `${p(r.ktb_period)} 평균 · 전월 대비 ${sgn(r.ktb_chg, '%p')}`);
+  put('k-fx', (r) => d3.format(',.1f')(r.usdkrw));
+  put('k-fx-c', (r) => `${p(r.usdkrw_date)} · 전주 대비 ${sgn(r.usdkrw_chg_w, '원', 1)}`);
+  put('k-cpi', (r) => r.cpi_yoy.toFixed(1));
+  put('k-cpi-c', (r) => `${p(r.cpi_period)} · 전월 대비 ${sgn(r.cpi_chg, '%p', 1)}`);
+  put('k-gdp', (r) => r.gdp_yoy.toFixed(1));
+  put('k-gdp-c', (r) => `${p(r.gdp_period)} · 전분기 대비 ${sgn(r.gdp_chg, '%p', 1)}`);
+  put('k-vac', (r) => r.a_vac.toFixed(1));
+  put('k-vac-c', (r) => `${p(r.a_vac_period)} · 전분기 대비 ${sgn(r.a_vac_chg, '%p', 1)}`);
+
+  const chart = (name, src, fn) => dash.draw(name, (el) => {
+    const d = dash.data(src);
+    if (d.status === 'loading') return;
+    sk(el);
+    if (d.status !== 'ok') { el.textContent = d.status === 'error' ? '이 차트의 데이터를 불러오지 못했습니다.' : '—'; return; }
+    fn(el, d.data);
+  });
+  const from = (rows, key, start) => rows.filter((r) => String(r[key]) >= start);
+  const C = { teal: 'var(--oc-teal)', ink: 'var(--oc-ink)', grey: 'var(--oc-grey)', blue: 'var(--oc-blue)', orange: 'var(--oc-orange)' };
+  const qfmt = (k) => (k.endsWith('Q1') ? k.slice(0, 4) : '');
+
+  chart('ch-krrates', 'kr_rates', (el, rows) => oc.line(el, from(rows, 'month', '2019-01'), 'month', [
+    { key: 'base_rate', label: '기준금리', color: C.grey }, { key: 'ktb_3y', label: '국고채 3년', color: C.blue }, { key: 'ktb_10y', label: '국고채 10년', color: C.teal, width: 2.5 }]));
+  chart('ch-fx', 'fx_daily', (el, rows) => oc.line(el, rows, 'date', [{ key: 'usdkrw', label: '원/달러', color: C.teal }], { xfmt: d3.utcFormat('%y.%m'), efmt: d3.format(',.1f'), pfmt: d3.format(',.0f') }));
+  chart('ch-wti', 'fx_daily', (el, rows) => oc.line(el, rows.filter((r) => r.wti !== null && r.wti !== ''), 'date', [{ key: 'wti', label: 'WTI', color: C.orange }], { xfmt: d3.utcFormat('%y.%m'), pfmt: d3.format('.0f') }));
+  chart('ch-krprice', 'kr_prices', (el, rows) => oc.line(el, from(rows, 'month', '2019-01'), 'month', [
+    { key: 'cpi_yoy', label: '소비자물가', color: C.teal, width: 2.5 }, { key: 'ppi_yoy', label: '생산자물가', color: C.ink }]));
+  chart('ch-gdp', 'kr_gdp', (el, rows) => oc.bars(el, from(rows, 'quarter', '2019Q1'), 'quarter', [{ key: 'gdp_qoq', label: '전기비', color: C.teal }], { lines: [{ key: 'gdp_yoy', label: '전년동기비', color: C.ink }], xfmt: qfmt, allTicks: true }));
+  chart('ch-us', 'us_macro', (el, rows) => oc.line(el, rows, 'month', [
+    { key: 'fed_funds', label: '기준금리', color: C.grey }, { key: 'ust_10y', label: '국채 10년', color: C.teal, width: 2.5 }, { key: 'cpi_yoy', label: 'CPI', color: C.blue }, { key: 'core_pce_yoy', label: 'Core PCE', color: C.orange }]));
+  chart('ch-vac', 'office_vacancy', (el, rows) => oc.line(el, rows, 'quarter', [
+    { key: 'a_grade_cbre', label: '주요 권역 A급', color: C.teal, width: 2.5 }, { key: 'seoul_reb', label: '서울 전역', color: C.grey }], { xfmt: (d) => `'${d3.utcFormat('%y')(d)} ${Math.floor(d.getUTCMonth() / 3) + 1}Q` }));
+  chart('ch-rent', 'office_rent', (el, rows) => {
+    const qs = [...new Set(rows.map((r) => r.quarter))].sort();
+    const wide = qs.map((q) => { const o = { quarter: q }; rows.filter((r) => r.quarter === q).forEach((r) => { o[r.segment] = r.rent_k_per_pyeong; }); return o; });
+    oc.line(el, wide, 'quarter', [
+      { key: 'GBD A급', label: 'GBD A급', color: C.teal, width: 2.5 }, { key: 'CBD A급', label: 'CBD A급', color: C.blue }, { key: 'YBD A급', label: 'YBD A급', color: C.orange },
+      { key: '도심 전체', label: '도심 전체', color: C.grey, dash: '4 3' }, { key: '강남 전체', label: '강남 전체', color: C.grey, dash: '4 3' }, { key: '여의도 전체', label: '여의도 전체', color: C.grey, dash: '4 3' }],
+      { xfmt: (d) => `'${d3.utcFormat('%y')(d)} ${Math.floor(d.getUTCMonth() / 3) + 1}Q` });
+  });
+  chart('ch-deals', 'office_deals', (el, rows) => oc.bars(el, rows, 'quarter', [
+    { key: 'office', label: '오피스', color: C.teal }, { key: 'logistics', label: '물류', color: C.blue }, { key: 'retail', label: '리테일', color: C.orange }, { key: 'hotel', label: '호텔', color: C.grey }],
+    { xfmt: qfmt, allTicks: true, lastLabel: (r, t) => `${d3.format('.1f')(t)}조` }));
+  chart('ch-supply', 'office_supply', (el, rows) => oc.bars(el, rows, 'year', [
+    { key: 'cbd', label: 'CBD', color: C.teal }, { key: 'gbd', label: 'GBD', color: C.blue }, { key: 'ybd', label: 'YBD', color: C.orange }], { allTicks: true }));
+  chart('ch-firms', 'active_firms', (el, rows) => oc.bars(el, rows, 'year', [{ key: 'active_firms_k', label: '활동기업(천 개)', color: C.teal }],
+    { allTicks: true, lastLabel: (r) => `${d3.format(',')(+r.active_firms_k)}` }));
+  chart('ch-bsi', 'kr_bsi', (el, rows) => oc.line(el, rows, 'month', [
+    { key: 'bsi_all', label: '전산업', color: C.teal, width: 2.5 }, { key: 'bsi_nonmfg', label: '비제조업', color: C.grey }], { pfmt: d3.format('.0f'), efmt: d3.format('.0f') }));
+  chart('ch-emp', 'kr_employment', (el, rows) => oc.line(el, rows, 'month', [
+    { key: 'seoul', label: '서울', color: C.teal, width: 2.5 }, { key: 'gyeonggi', label: '경기', color: C.blue }]));
+  chart('ch-build', 'kr_construction', (el, rows) => oc.line(el, rows, 'month', [
+    { key: 'starts_12m', label: '착공', color: C.teal, width: 2.5 }, { key: 'permits_12m', label: '허가', color: C.grey }], { pfmt: d3.format(',.0f'), efmt: d3.format(',.0f') }));
+  const el$ = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  chart('note', 'weekly_note', (el, rows) => {
+    const ol = el$('ol', 'oc-read');
+    for (const r of rows) ol.appendChild(el$('li', '', r.text));
+    el.replaceChildren(ol);
+  });
+  dash.draw('note-date', (el) => { const d = dash.data('weekly_note'); if (d.status === 'ok' && d.data.length) el.textContent = `${d.data[0].date.replace(/-/g, '.')} 작성`; });
+  const SIG = { landlord: '임대인 우위', neutral: '균형', tenant: '임차인 우위' };
+  chart('phase', 'phase', (el, rows) => {
+    if (!rows.length) { el.textContent = '—'; return; }
+    const v = el$('p', 'oc-verdict');
+    const b = el$('b', `oc-dot ${rows[0].verdict}`, SIG[rows[0].verdict]);
+    const cnt = (k) => rows.filter((r) => r.signal === k).length;
+    v.append(b, el$('span', '', `임대인 우위 ${cnt('landlord')}개 · 균형 ${cnt('neutral')}개 · 임차인 우위 ${cnt('tenant')}개`));
+    const t = el$('table', 'oc-sig'), hr = el$('tr');
+    for (const h of ['지표', '현재', '판정', '기준']) hr.appendChild(el$('th', '', h));
+    const th = el$('thead'); th.appendChild(hr); t.appendChild(th);
+    const tb = el$('tbody');
+    for (const r of rows) {
+      const tr = el$('tr');
+      const n = el$('td', '', r.name); n.appendChild(el$('div', 'oc-src', r.src));
+      tr.append(n, el$('td', 'v', r.value));
+      const sd = el$('td'); sd.appendChild(el$('span', `oc-dot ${r.signal}`, SIG[r.signal])); tr.appendChild(sd);
+      tr.appendChild(el$('td', 'oc-src', r.rule));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+    el.replaceChildren(v, t);
+  });
+  dash.draw('region-q', (el) => { const d = dash.data('office_region'); if (d.status === 'ok' && d.data.length) el.textContent = `자동 · 한국부동산원 R-ONE · ${window.oc.lbl(d.data[0].quarter)}`; });
+  chart('region', 'office_region', (el, rows) => {
+    const box = el$('div', 'oc-hb');
+    const hd = el$('div', 'row hd'); hd.append(el$('span', '', '권역'), el$('span', '', '공실률(%)'), el$('span', '', '임대료(평당 천 원)')); box.appendChild(hd);
+    const mv = Math.max(...rows.map((r) => +r.vacancy || 0)), mr = Math.max(...rows.map((r) => +r.rent_k_py || 0));
+    for (const r of rows) {
+      const row = el$('div', 'row');
+      const cell = (val, max, color, fmt) => { const c = el$('div', 'cell'); const bar = el$('div', 'bar'); bar.style.width = `${Math.max(2, (val / max) * 72)}%`; bar.style.background = color; c.append(bar, el$('span', 'num', fmt(val))); return c; };
+      const isAll = /서울/.test(r.region);
+      row.append(el$('span', '', r.region), cell(+r.vacancy, mv, isAll ? 'var(--oc-grey)' : 'var(--oc-teal)', (v) => v.toFixed(1)), cell(+r.rent_k_py, mr, isAll ? 'var(--oc-grey)' : 'var(--oc-blue)', (v) => d3.format(',.1f')(v)));
+      box.appendChild(row);
+    }
+    el.replaceChildren(box);
+  });
+  chart('ch-region', 'office_region_trend', (el, rows) => oc.line(el, rows, 'quarter', [
+    { key: 'cbd', label: 'CBD', color: C.teal, width: 2.5, noEnd: true }, { key: 'gbd', label: 'GBD', color: C.blue, noEnd: true }, { key: 'ybd', label: 'YBD(여의도마포)', color: C.orange, noEnd: true },
+    { key: 'cbd_new', label: 'CBD(개편 후)', color: C.teal }, { key: 'gbd_new', label: 'GBD(개편 후)', color: C.blue }, { key: 'ybd_new', label: 'YBD(개편 후)', color: C.orange }],
+    { xfmt: d3.utcFormat('%Y'), pfmt: d3.format('.1f'), efmt: d3.format('.1f'), tipSkipNull: true, mark: { at: '2026Q3', text: '표본 개편' } }));
+  for (const k of ['cbd', 'gbd', 'ybd']) {
+    chart(`ch-out-${k}`, 'vacancy_outlook', (el, rows) => oc.line(el, rows, 'year', [
+      { key: k, label: '실적', color: C.ink, width: 2.5, noEnd: true }, { key: `${k}_base`, label: '기본', color: C.teal, width: 2, dash: '5 3' }],
+      { xfmt: (d) => `'${d3.utcFormat('%y')(d)}`, pfmt: d3.format('.1f'), efmt: d3.format('.1f'), zero: true, tipSkipNull: true,
+        bands: [{ lo: `${k}_lo`, hi: `${k}_hi`, label: '낙관~비관', color: 'color-mix(in srgb,#00BBAB 22%,transparent)', tip: C.teal }] }));
+  }
+}
+</script>
