@@ -73,6 +73,7 @@
 .oc-range button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--oc-line);background:transparent;color:var(--oc-ink);cursor:pointer}
 .oc-range button[aria-pressed="true"]{background:var(--oc-teal);border-color:var(--oc-teal);color:#fff}
 .oc-range small{color:var(--oc-mute);font-size:12px;flex:1 1 260px}
+.oc-unit{margin:0 0 -4px;text-align:right;font-size:12px;color:var(--oc-mute)}
 .oc-reset{position:absolute;top:0;right:0;font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--oc-teal);background:var(--color-bg);color:var(--oc-teal);cursor:pointer;z-index:3}
 @media (max-width:600px){.oc-fig svg{height:220px}.oc-fig{min-height:220px}}
 </style>
@@ -609,5 +610,12 @@
     for (const o of spanBtns) o.setAttribute('aria-pressed', String(o === btn));
     for (const el of document.querySelectorAll('.oc-fig')) { el.__zoom = null; if (el.__redraw) el.__redraw(); }
   });
+  const UNIT = { 'ch-krrates': '%', 'ch-fx': '원', 'ch-krprice': '%', 'ch-gdp': '%', 'ch-wti': '달러/배럴', 'ch-us': '%', 'ch-vac': '%', 'ch-rent': '천 원/평·월', 'ch-deals': '조 원', 'ch-supply': '만㎡', 'ch-region': '%', 'ch-out-cbd': '%', 'ch-out-gbd': '%', 'ch-out-ybd': '%', 'ch-firms': '천 개', 'ch-bsi': '지수', 'ch-emp': '%', 'ch-build': '만㎡' };
+  for (const [k, u] of Object.entries(UNIT)) {
+    const fig = document.querySelector(`.oc-fig[data-draw="${k}"]`);
+    if (!fig || fig.previousElementSibling?.classList.contains('oc-unit')) continue;
+    const p = document.createElement('p'); p.className = 'oc-unit'; p.textContent = `(단위: ${u})`;
+    fig.before(p);
+  }
 }
 </script>
