@@ -103,6 +103,9 @@ window.dash = (() => {
 .oc-range button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--oc-line);background:transparent;color:var(--oc-ink);cursor:pointer}
 .oc-range button[aria-pressed="true"]{background:var(--oc-teal);border-color:var(--oc-teal);color:#fff}
 .oc-range small{color:var(--oc-mute);font-size:12px;flex:1 1 260px}
+.oc-nav{margin-top:2px}
+.oc-nav .oc-nav-t{font-size:11px;fill:var(--oc-mute);font-variant-numeric:tabular-nums}
+.oc-nav .oc-knob{fill:#fff;stroke:var(--oc-teal);stroke-width:1.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
 .oc-unit{margin:0 0 -4px;text-align:right;font-size:12px;color:var(--oc-mute)}
 .oc-reset{position:absolute;top:0;right:0;font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--oc-teal);background:var(--color-bg);color:var(--oc-teal);cursor:pointer;z-index:3}
 @media (max-width:600px){.oc-fig svg{height:220px}.oc-fig{min-height:220px}}
@@ -272,7 +275,7 @@ window.dash = (() => {
     </div>
   </section>
 
-<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 가계대출금리, 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 물가·금리·실업률·소비자심리, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 임대료 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.10 16:24 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
+<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 가계대출금리, 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 물가·금리·실업률·소비자심리, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 임대료 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.10 16:30 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
   <footer class="oc-foot">
     <p>청록 배지가 붙은 지표는 매주 한국은행 ECOS, FRED, KOSIS, 한국부동산원 R-ONE에서 새로 받아옵니다. 회색 배지는 민간 리포트나 연간 통계라 분기·연 단위로 직접 입력합니다.</p>
     <p>CBRE, Colliers, Newmark 등 민간 리서치 수치는 각 사 공개 보고서를 인용한 것이며, 저작권은 각 사에 있습니다.</p>
@@ -348,31 +351,41 @@ window.dash = (() => {
     svg.on('pointerleave', () => { tip.hidden = true; svg.select('.hover').attr('opacity', 0); });
   };
 
-  // 차트 아래 막대형 슬라이더: 전체 기간을 가로 막대로 두고, 양 끝 손잡이로 보이는 기간을 정한다
+  // 차트 아래 막대형 슬라이더: 얇은 막대와 흰 원형 손잡이 두 개로 보이는 기간을 정한다
   const addNav = (el, rowsAll, xkey, series, rows, m, W) => {
     const xa = rowsAll.map((r) => pdate(r[xkey])).filter(Boolean);
     if (xa.length < 2) return;
-    const NH = 40, full = d3.extent(xa);
-    const nx = d3.scaleUtc().domain(full).range([m.l, W - m.r]);
+    const NH = 34, TY = 12, x0 = m.l, x1 = W - m.r;
+    const nx = d3.scaleUtc().domain(d3.extent(xa)).range([x0, x1]);
     const ym = (d) => d3.utcFormat('%Y.%m')(d);
     const nav = d3.select(el).append('svg').attr('class', 'oc-nav').attr('viewBox', `0 0 ${W} ${NH}`).attr('style', `height:${NH}px`).attr('aria-label', '보이는 기간 조절 막대');
-    nav.append('rect').attr('x', m.l).attr('y', 9).attr('width', W - m.l - m.r).attr('height', 6).attr('rx', 3).attr('fill', 'var(--oc-line)');
-    const cap = nav.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', NH - 3).attr('text-anchor', 'middle');
-    const brush = d3.brushX().extent([[m.l, 4], [W - m.r, 20]]).handleSize(14)
-      .on('brush', (ev) => { if (ev.selection) cap.text(`${ym(nx.invert(ev.selection[0]))} ~ ${ym(nx.invert(ev.selection[1]))}`); })
+    nav.append('rect').attr('x', x0).attr('y', TY - 1.5).attr('width', x1 - x0).attr('height', 3).attr('rx', 1.5).attr('fill', 'var(--oc-line)');
+    const bar = nav.append('rect').attr('y', TY - 1.5).attr('height', 3).attr('rx', 1.5).attr('fill', 'var(--oc-teal)').attr('pointer-events', 'none');
+    const lt = nav.append('text').attr('class', 'oc-nav-t').attr('x', x0).attr('y', NH - 2).attr('text-anchor', 'start');
+    const rt = nav.append('text').attr('class', 'oc-nav-t').attr('x', x1).attr('y', NH - 2).attr('text-anchor', 'end');
+    const g = nav.append('g');
+    const knobs = [0, 1].map(() => nav.append('circle').attr('class', 'oc-knob').attr('cy', TY).attr('r', 6.5).attr('pointer-events', 'none'));
+    const show = ([a, b]) => {
+      bar.attr('x', a).attr('width', Math.max(0, b - a));
+      knobs[0].attr('cx', a); knobs[1].attr('cx', b);
+      lt.text(ym(nx.invert(a))); rt.text(ym(nx.invert(b)));
+    };
+    const brush = d3.brushX().extent([[x0, 0], [x1, TY * 2]]).handleSize(18)
+      .on('brush', (ev) => { if (ev.selection) show(ev.selection); })
       .on('end', (ev) => {
         if (!ev.sourceEvent) return;
         if (!ev.selection) el.__zoom = null;
         else { const [a, b] = ev.selection; if (b - a < 6) return; el.__zoom = [nx.invert(a), nx.invert(b)]; }
         el.__redraw();
       });
-    const g = nav.append('g').call(brush);
+    g.call(brush);
     const cur = d3.extent(rows.map((r) => pdate(r[xkey])).filter(Boolean));
-    g.call(brush.move, [nx(cur[0]), nx(cur[1])]);
-    cap.text(`${ym(cur[0])} ~ ${ym(cur[1])}`);
+    const sel = [nx(cur[0]), nx(cur[1])];
+    g.call(brush.move, sel); show(sel);
     g.select('.overlay').attr('cursor', 'pointer');
-    g.select('.selection').attr('fill', 'var(--oc-teal)').attr('fill-opacity', 0.55).attr('stroke', 'none').attr('rx', 3);
-    g.selectAll('.handle').attr('fill', 'var(--oc-teal)').attr('stroke', 'var(--color-bg)').attr('stroke-width', 2).attr('rx', 7);
+    g.select('.selection').attr('fill', 'transparent').attr('stroke', 'none').attr('cursor', 'grab');
+    g.selectAll('.handle').attr('fill', 'transparent');
+    knobs.forEach((k) => k.raise());
   };
 
   // Line chart: series [{key,label,color,width}], rows sorted by x
