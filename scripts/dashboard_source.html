@@ -10,6 +10,7 @@
 .oc{--oc-teal:#00BBAB;--oc-ink:var(--color-fg);--oc-mute:var(--color-fg-muted);--oc-line:var(--color-border-line);--oc-soft:color-mix(in srgb,#00BBAB 10%,transparent);--oc-blue:#3D63F0;--oc-orange:#FF9F1C;--oc-grey:#9AA1A6;font-family:Pretendard,"Noto Sans KR",var(--font-anthropic-sans),sans-serif;color:var(--oc-ink)}
 .oc-head{display:grid;gap:6px;margin-bottom:20px}
 .oc-kicker{font-size:13px;color:var(--oc-mute);margin:0}
+.oc-emoji{font-size:.9em;margin-right:.1em}
 .oc-title{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700;text-wrap:balance}
 .oc-find{font-size:17px;margin:4px 0 0;max-width:70ch}
 .oc-find b{font-weight:700;color:var(--oc-teal);white-space:nowrap}
@@ -55,6 +56,11 @@
 .oc-sig{width:100%;border-collapse:collapse;font-size:13px}
 .oc-sig th{text-align:left;font-weight:600;color:var(--oc-mute);padding:4px 6px;border-bottom:1px solid var(--oc-line)}
 .oc-sig td{padding:6px;border-bottom:1px solid var(--oc-line);vertical-align:top;overflow-wrap:anywhere}
+.oc-htbl{min-width:560px}
+.oc-htbl td.v{font-weight:600}
+.oc-htbl a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.oc-hitfig{min-height:0}
+.oc-hitfig svg{height:auto}
 .oc-sig td.v{font-variant-numeric:tabular-nums;font-weight:600}
 .oc-dot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600}
 .oc-dot::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
@@ -84,7 +90,7 @@
 <div class="oc">
   <header class="oc-head" id="top">
     <p class="oc-kicker">경영지원본부 성장전략팀 · 매주 자동 갱신</p>
-    <h1 class="oc-title">오피스 시장 대시보드</h1>
+    <h1 class="oc-title"><span class="oc-emoji" aria-hidden="true">🏢</span> 오피스 시장 대시보드</h1>
     <p class="oc-find" id="finding">기준금리 <b data-draw="f-base" data-source="kpi" data-field="base_rate" data-row="0">—</b>, 원/달러 <b data-draw="f-fx" data-source="kpi" data-field="usdkrw" data-row="0">—</b>(전주 대비 <span data-draw="f-fxchg" data-source="kpi" data-field="usdkrw_chg_w" data-row="0">—</span>), 서울 주요 권역 A급 오피스 공실률은 <b data-draw="f-vac" data-source="kpi" data-field="a_vac" data-row="0">—</b>입니다.</p>
   </header>
 
@@ -209,9 +215,22 @@
         <ul class="oc-assume">
           <li><b>기본선</b>: Newmark Research 권역별 공실률 전망을 그대로 씁니다. CBD는 2029년 19.5%까지 오르는 경로입니다.</li>
           <li><b>범위</b>: 한국부동산원 권역별 공실률(2013~2026년 2분기)에서 1·2·3년 뒤 실제로 움직인 폭의 80%가 들어오는 크기(CBD ±2.8·3.7·4.2%p, GBD ±1.7·3.1·3.2%p, YBD ±1.6·3.6·5.1%p)를 기본선 위아래로 붙였습니다.</li>
-          <li><b>예측모델을 쓰지 않은 이유</b>: 금리·BSI·착공으로 만든 회귀모델을 2019년 이후 26개 분기로 검증해 보니 평균 오차가 1.0~2.0%p로, "1년 뒤에도 그대로"라고 본 경우(0.77%p)보다 컸습니다.</li>
+          <li><b>예측모델을 쓰지 않은 이유</b>: 금리·BSI 회귀, 권역 패널, 최근 추세, 서울 업무시설 착공 면적(국토교통부)으로 본 공급 모델을 2019년 이후 분기마다 검증했지만, "1년 뒤에도 그대로"라고 본 경우(서울 0.77%p)를 모든 권역과 기간에서 꾸준히 이긴 방법은 없었습니다.</li>
         </ul>
         <p class="oc-src">% · Newmark와 부동산원은 조사 대상이 달라, 범위는 대략적인 불확실성 크기로만 봐 주세요. 출처: Newmark Research(기본선), 한국부동산원 R-ONE(변동폭).</p></div>
+      <div class="oc-card oc-wide" id="c-houses">
+        <div class="oc-tab"><h3>하우스별 공실률 전망 비교</h3><span class="oc-badge">수동 · 각 사 공개 리포트·보도자료</span></div>
+        <p class="oc-note">2026년 CBD 전망은 하우스마다 7~10%대로 모입니다. 다만 3분기 실제 CBD 공실률은 Newmark 7.0%, Savills 7.3%로 전망 하단보다 낮았습니다.</p>
+        <div data-draw="houses-tbl"></div>
+        <p class="oc-src">% · 하우스마다 조사 대상 빌딩과 권역 경계가 달라 같은 시점이라도 숫자가 다릅니다. 수치 없이 방향만 낸 전망은 문장으로 적었습니다. JLL, 쿠시먼앤드웨이크필드의 2026년 발표에는 수치 전망이 없었습니다.</p>
+      </div>
+      <div class="oc-card oc-wide" id="c-hits">
+        <div class="oc-tab"><h3>과거 전망은 얼마나 맞았나</h3><span class="oc-badge">수동 · 전망과 같은 하우스의 실적끼리 비교</span></div>
+        <ul class="oc-legend"><li><i class="sq" style="background:color-mix(in srgb,#00BBAB 35%,transparent)"></i>전망 범위</li><li><i class="sq" style="background:var(--oc-teal);border-radius:50%"></i>전망(한 값)</li><li><i class="sq" style="background:var(--oc-ink);border-radius:50%"></i>실제</li></ul>
+        <div class="oc-fig oc-hitfig" data-draw="ch-hits" role="img" aria-label="하우스별 과거 공실률 전망과 실제 공실률 비교"></div>
+        <ul class="oc-assume" data-draw="hits-sum"></ul>
+        <p class="oc-src">% · 2026년 대상 전망은 연말 실적이 아직 없어 2026년 3분기 실적으로 중간 점검했습니다. 4분기 실적이 나오면 바꿔 넣습니다. 젠스타메이트(2025년 1월, 서울 2026년 말 8.7%)와 NAI코리아(2025년 2월, 2025년 CBD 5.3%·YBD 3.6%) 전망은 같은 하우스의 실적 수치를 공개 자료에서 찾지 못해 비교에서 뺐습니다.</p>
+      </div>
     </div>
   </section>
 
@@ -621,6 +640,77 @@
     t.appendChild(tb);
     el.replaceChildren(v, t);
   });
+  // 하우스별 전망·적중률: 수동 입력. 각 줄의 url은 발표 원문 또는 보도.
+  const HOUSE_FC = [
+    { h: 'Newmark', d: '보고서 인용', t: '2026년', s: '', cbd: '8.0', gbd: '2.2', ybd: '3.7', u: '' },
+    { h: 'Newmark', d: '보고서 인용', t: '2027년', s: '', cbd: '8.4', gbd: '2.4', ybd: '3.4', u: '' },
+    { h: 'Newmark', d: '보고서 인용', t: '2028년', s: '', cbd: '10.5', gbd: '3.0', ybd: '4.4', u: '' },
+    { h: 'Savills', d: '2026.04', t: '2026년', s: '5~7', cbd: '8~10', gbd: '2~3', ybd: '3~5', u: 'https://realestateasia.com/commercial-office/news/seoul-cbd-office-vacancy-hit-10-year' },
+    { h: 'Savills', d: '2026.11', t: '단기', s: '', cbd: '약 9', gbd: '5 미만', ybd: '안정', u: 'https://realestateasia.com/indonesian/node/514609964' },
+    { h: 'CBRE', d: '2026.01', t: '2026년', s: '소폭 상승, 5 미만', cbd: '', gbd: '', ybd: '', u: 'https://www.cbrekorea.com/insights/reports/2026-%EA%B5%AD%EB%82%B4-%EC%83%81%EC%97%85%EC%9A%A9-%EB%B6%80%EB%8F%99%EC%82%B0-%EC%8B%9C%EC%9E%A5-%EC%A0%84%EB%A7%9D' },
+    { h: '알스퀘어', d: '2025.12', t: '~2031년', s: '', cbd: '상승, 두 자릿수 가능', gbd: '약 6', ybd: '3대', u: 'https://biz.heraldcorp.com/article/10628108' },
+    { h: '젠스타메이트', d: '2025.01', t: '2026년 말 / 2029년', s: '8.7 / 14 이상', cbd: '', gbd: '', ybd: '', u: 'https://www.mt.co.kr/stock/2025/01/15/2025011514042969946' },
+  ];
+  // lo/hi: 범위 전망, f: 한 값 전망, hi만 있으면 "hi 미만", a: 같은 하우스 실적
+  const HOUSE_HIT = [
+    { h: '쿠시먼', d: "'23.12", t: '2024', r: '서울', f: 3.0, a: 3.5, aq: '2024년 4분기' },
+    { h: 'Newmark', d: '인용', t: '2026', r: 'CBD', f: 8.0, a: 7.0, aq: '2026년 3분기' },
+    { h: 'Newmark', d: '인용', t: '2026', r: 'GBD', f: 2.2, a: 2.7, aq: '2026년 3분기' },
+    { h: 'Newmark', d: '인용', t: '2026', r: 'YBD', f: 3.7, a: 2.3, aq: '2026년 3분기' },
+    { h: 'Savills', d: "'26.04", t: '2026', r: '서울', lo: 5, hi: 7, a: 4.6, aq: '2026년 3분기' },
+    { h: 'Savills', d: "'26.04", t: '2026', r: 'CBD', lo: 8, hi: 10, a: 7.3, aq: '2026년 3분기' },
+    { h: 'Savills', d: "'26.04", t: '2026', r: 'GBD', lo: 2, hi: 3, a: 1.8, aq: '2026년 3분기' },
+    { h: 'Savills', d: "'26.04", t: '2026', r: 'YBD', lo: 3, hi: 5, a: 3.6, aq: '2026년 3분기' },
+    { h: 'CBRE', d: "'26.01", t: '2026', r: '서울', hi: 5, a: 3.1, aq: '2026년 3분기' },
+  ];
+  const hitErr = (r) => Math.round(10 * (r.f != null ? r.a - r.f : r.a < (r.lo ?? -Infinity) ? r.a - r.lo : r.a > r.hi ? r.a - r.hi : 0)) / 10;
+  dash.draw('houses-tbl', (el) => {
+    const t = el$('table', 'oc-sig oc-htbl'), hr = el$('tr');
+    for (const h of ['하우스', '발표', '대상', '서울', 'CBD', 'GBD', 'YBD']) hr.appendChild(el$('th', '', h));
+    const th = el$('thead'); th.appendChild(hr); t.appendChild(th);
+    const tb = el$('tbody');
+    for (const r of HOUSE_FC) {
+      const tr = el$('tr'), n = el$('td');
+      if (r.u) { const a = el$('a', '', r.h); a.href = r.u; a.target = '_blank'; a.rel = 'noopener'; n.appendChild(a); } else n.textContent = r.h;
+      tr.append(n, el$('td', 'oc-src', r.d), el$('td', '', r.t));
+      for (const k of ['s', 'cbd', 'gbd', 'ybd']) tr.appendChild(el$('td', 'v', r[k] || '–'));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb); el.style.overflowX = 'auto'; el.replaceChildren(t);
+  });
+  dash.draw('ch-hits', (el) => {
+    const rows = HOUSE_HIT, W = Math.max(320, el.clientWidth), rowH = 28, m = { t: 8, r: 64, b: 26, l: W < 560 ? 112 : 200 };
+    const H = m.t + m.b + rows.length * rowH;
+    const x = d3.scaleLinear().domain([0, 11]).range([m.l, W - m.r]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).style('height', `${H}px`);
+    svg.append('g').attr('class', 'grid').selectAll('line').data(x.ticks(6)).join('line').attr('x1', (d) => x(d)).attr('x2', (d) => x(d)).attr('y1', m.t).attr('y2', H - m.b);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
+    rows.forEach((r, i) => {
+      const y = m.t + i * rowH + rowH / 2, g = svg.append('g');
+      g.append('text').attr('x', 0).attr('y', y).attr('dy', '0.35em').text(W < 560 ? `${r.h} ${r.r} ${r.t.slice(2)}` : `${r.h} ${r.d} → ${r.t} ${r.r}`);
+      if (r.f == null) {
+        const x0 = x(r.lo ?? 0), x1 = x(r.hi);
+        g.append('rect').attr('x', x0).attr('y', y - 6).attr('width', x1 - x0).attr('height', 12).attr('rx', 3).attr('fill', 'color-mix(in srgb,#00BBAB 35%,transparent)');
+        if (r.lo == null) g.append('text').attr('x', x1 - 4).attr('y', y).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '11px').text('5 미만');
+      } else {
+        g.append('line').attr('x1', x(r.f)).attr('x2', x(r.a)).attr('y1', y).attr('y2', y).attr('stroke', 'var(--oc-grey)').attr('stroke-width', 2);
+        g.append('circle').attr('cx', x(r.f)).attr('cy', y).attr('r', 5).attr('fill', 'var(--oc-teal)');
+      }
+      g.append('circle').attr('cx', x(r.a)).attr('cy', y).attr('r', 5).attr('fill', 'var(--oc-ink)');
+      const e = hitErr(r);
+      g.append('text').attr('class', 'pt').attr('x', W - m.r + 8).attr('y', y).attr('dy', '0.35em').text(e === 0 ? '범위 안' : `${e > 0 ? '+' : ''}${e.toFixed(1)}%p`);
+    });
+    svg.append('title').text('오른쪽 숫자: 실제 − 전망(범위 전망은 범위 끝까지의 거리)');
+    el.replaceChildren(svg.node());
+  });
+  dash.draw('hits-sum', (el) => {
+    const e = HOUSE_HIT.map(hitErr), near = e.filter((v) => Math.abs(v) <= 0.5).length, over = e.filter((v) => v < -0.5).length;
+    const li = (b, t) => { const x = el$('li'); x.append(el$('b', '', b), document.createTextNode(t)); return x; };
+    el.replaceChildren(
+      li('적중', `: ${HOUSE_HIT.length}건 중 ${near}건이 실제와 0.5%p 안쪽이거나 범위 안이었습니다.`),
+      li('치우침', `: ${over}건은 실제보다 공실률을 높게 봤습니다(CBD 2건, YBD 1건). 3분기 CBD에서는 신규 빌딩에 대형 임차 계약이 들어오며 공실이 줄었습니다(JLL, 알스퀘어 발표).`),
+      li('읽는 법', ': 하우스 전망은 방향은 대체로 맞지만 1년 뒤 수준은 ±1%p 정도 빗나갈 수 있다고 보는 것이 안전합니다.'));
+  });
   dash.draw('region-q', (el) => { const d = dash.data('office_region'); if (d.status === 'ok' && d.data.length) el.textContent = `자동 · 한국부동산원 R-ONE · ${window.oc.lbl(d.data[0].quarter)}`; });
   chart('region', 'office_region', (el, rows) => {
     const box = el$('div', 'oc-hb');
@@ -660,7 +750,7 @@
     for (const o of spanBtns) o.setAttribute('aria-pressed', String(o === btn));
     for (const el of document.querySelectorAll('.oc-fig')) { el.__zoom = null; if (el.__redraw) el.__redraw(); }
   });
-  const UNIT = { 'ch-krrates': '%', 'ch-fx': '원', 'ch-krprice': '%', 'ch-gdp': '%', 'ch-wti': '달러/배럴', 'ch-us': '%', 'ch-vac': '%', 'ch-rent': '천 원/평·월', 'ch-deals': '조 원', 'ch-supply': '만㎡', 'ch-region': '%', 'ch-out-cbd': '%', 'ch-out-gbd': '%', 'ch-out-ybd': '%', 'ch-firms': '천 개', 'ch-bsi': '지수', 'ch-emp': '%', 'ch-build': '만㎡' };
+  const UNIT = { 'ch-krrates': '%', 'ch-fx': '원', 'ch-krprice': '%', 'ch-gdp': '%', 'ch-wti': '달러/배럴', 'ch-us': '%', 'ch-vac': '%', 'ch-rent': '천 원/평·월', 'ch-deals': '조 원', 'ch-supply': '만㎡', 'ch-region': '%', 'ch-out-cbd': '%', 'ch-out-gbd': '%', 'ch-out-ybd': '%', 'ch-firms': '천 개', 'ch-bsi': '지수', 'ch-emp': '%', 'ch-build': '만㎡', 'ch-hits': '%' };
   for (const [k, u] of Object.entries(UNIT)) {
     const fig = document.querySelector(`.oc-fig[data-draw="${k}"]`);
     if (!fig || fig.previousElementSibling?.classList.contains('oc-unit')) continue;
