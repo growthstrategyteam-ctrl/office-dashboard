@@ -98,6 +98,12 @@ window.dash = (() => {
 .oc-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 20px}
 .oc-trio h4{margin:0 0 2px;font-size:14px}
 .oc-assume{margin:0;padding-left:18px;font-size:13px;color:var(--oc-mute);display:grid;gap:3px}
+.oc-range{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;margin:-8px 0 18px;background:var(--color-bg);border-bottom:1px solid var(--oc-line);font-size:13px}
+.oc-range>span{font-weight:600;margin-right:4px}
+.oc-range button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--oc-line);background:transparent;color:var(--oc-ink);cursor:pointer}
+.oc-range button[aria-pressed="true"]{background:var(--oc-teal);border-color:var(--oc-teal);color:#fff}
+.oc-range small{color:var(--oc-mute);font-size:12px;flex:1 1 260px}
+.oc-reset{position:absolute;top:0;right:0;font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--oc-teal);background:var(--color-bg);color:var(--oc-teal);cursor:pointer;z-index:3}
 @media (max-width:600px){.oc-fig svg{height:220px}.oc-fig{min-height:220px}}
 </style>
 
@@ -116,6 +122,11 @@ window.dash = (() => {
     <div class="oc-kpi" id="kpi-gdp"><h3>GDP 성장률(전년동기비)</h3><div class="v"><span data-draw="k-gdp" data-source="kpi" data-field="gdp_yoy" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-gdp-c">—</div></div>
     <div class="oc-kpi man" id="kpi-vac"><h3>서울 A급 공실률</h3><div class="v"><span data-draw="k-vac" data-source="kpi" data-field="a_vac" data-row="0">—</span><small>%</small></div><div class="c" data-draw="k-vac-c">—</div></div>
   </section>
+
+  <div class="oc-range" role="group" aria-label="차트 기간 선택">
+    <span>차트 기간</span><button type="button" data-span="1" aria-pressed="false">1년</button><button type="button" data-span="3" aria-pressed="false">3년</button><button type="button" data-span="5" aria-pressed="false">5년</button><button type="button" data-span="" aria-pressed="true">전체</button>
+    <small>차트 위를 좌우로 끌면 그 구간만 확대됩니다. 두 번 누르거나 '전체 보기'를 누르면 돌아옵니다.</small>
+  </div>
 
   <section class="oc-sec" id="read">
     <h2><span>00</span>이번 주 시장 읽기</h2>
@@ -260,7 +271,7 @@ window.dash = (() => {
     </div>
   </section>
 
-<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 가계대출금리, 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 물가·금리·실업률·소비자심리, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 임대료 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.10 15:39 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
+<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 가계대출금리, 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 물가·금리·실업률·소비자심리, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 임대료 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.10 15:43 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
   <footer class="oc-foot">
     <p>청록 배지가 붙은 지표는 매주 한국은행 ECOS, FRED, KOSIS, 한국부동산원 R-ONE에서 새로 받아옵니다. 회색 배지는 민간 리포트나 연간 통계라 분기·연 단위로 직접 입력합니다.</p>
     <p>CBRE, Colliers, Newmark 등 민간 리서치 수치는 각 사 공개 보고서를 인용한 것이며, 저작권은 각 사에 있습니다.</p>
@@ -281,7 +292,36 @@ window.dash = (() => {
   };
   const lbl = (s) => { s = String(s); let m = s.match(/^(\d{4})Q(\d)$/); if (m) return `'${m[1].slice(2)} ${m[2]}Q`; m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return `${m[1]}.${m[2]}.${m[3]}`; m = s.match(/^(\d{4})-(\d{2})$/); if (m) return `${m[1]}.${m[2]}`; return s; };
   const f1 = d3.format(',.1f'), f2 = d3.format(',.2f');
-  window.oc = { num, pdate, lbl, f1, f2 };
+  window.oc = { num, pdate, lbl, f1, f2, span: null };
+  // 기간 버튼(span, 년)과 차트별 드래그 확대(el.__zoom)에 맞춰 행을 거른다
+  const clip = (el, rows, xkey) => {
+    const ds = rows.map((r) => pdate(r[xkey]));
+    let lo = null, hi = null;
+    if (el.__zoom) [lo, hi] = el.__zoom;
+    else if (window.oc.span) { lo = new Date(d3.max(ds)); lo.setUTCFullYear(lo.getUTCFullYear() - window.oc.span); }
+    if (!lo) return rows;
+    const f = rows.filter((r, i) => ds[i] && ds[i] >= lo && (!hi || ds[i] <= hi));
+    return f.length >= 2 ? f : rows;
+  };
+  const addZoom = (el, svg, x, m, H) => {
+    let s0 = null, band = null;
+    svg.style('touch-action', 'pan-y').style('cursor', 'crosshair');
+    svg.on('pointerdown.zoom', (ev) => { s0 = d3.pointer(ev)[0]; band = svg.append('rect').attr('y', m.t).attr('height', H - m.t - m.b).attr('x', s0).attr('width', 0).attr('fill', 'var(--oc-teal)').attr('opacity', 0.15); });
+    svg.on('pointermove.zoom', (ev) => { if (s0 === null) return; const p = d3.pointer(ev)[0]; band.attr('x', Math.min(s0, p)).attr('width', Math.abs(p - s0)); });
+    const end = (ev) => {
+      if (s0 === null) return;
+      const p = d3.pointer(ev)[0], a = Math.min(s0, p), b = Math.max(s0, p);
+      s0 = null; band.remove();
+      if (ev.type === 'pointerup' && b - a > 12) { el.__zoom = [x.invert(a), x.invert(b)]; el.__redraw(); }
+    };
+    svg.on('pointerup.zoom', end).on('pointerleave.zoom', end).on('pointercancel.zoom', end);
+    svg.on('dblclick.zoom', () => { if (el.__zoom) { el.__zoom = null; el.__redraw(); } });
+    if (el.__zoom) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'oc-reset'; b.textContent = '전체 보기';
+      b.addEventListener('click', () => { el.__zoom = null; el.__redraw(); });
+      el.appendChild(b);
+    }
+  };
 
   const tipOn = (el, svg, xs, xpos, rowsAt, title) => {
     let tip = el.querySelector('.oc-tip');
@@ -308,7 +348,9 @@ window.dash = (() => {
   };
 
   // Line chart: series [{key,label,color,width}], rows sorted by x
-  window.oc.line = (el, rows, xkey, series, opt = {}) => {
+  window.oc.line = (el, rowsAll, xkey, series, opt = {}) => {
+    el.__redraw = () => window.oc.line(el, rowsAll, xkey, series, opt);
+    const rows = opt.noRange ? rowsAll : clip(el, rowsAll, xkey);
     el.replaceChildren();
     const W = el.clientWidth || 400, H = el.clientWidth < 520 ? 220 : 260;
     const m = { t: 20, r: opt.endLabels === false ? 16 : 58, b: 24, l: 40 };
@@ -327,9 +369,10 @@ window.dash = (() => {
     g.selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
     svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').text((d) => opt.yfmt ? opt.yfmt(d) : d);
     const xt = x.ticks(W < 520 ? 4 : 7);
-    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || d3.utcFormat('%Y'));
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - 6).attr('text-anchor', 'middle').text(opt.xfmt || d3.utcFormat((x.domain()[1] - x.domain()[0]) / 864e5 < 1100 ? '%y.%m' : '%Y'));
     if (y.domain()[0] < 0 && y.domain()[1] > 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--oc-mute)').attr('stroke-width', 1);
     svg.append('line').attr('class', 'hover').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '3 3').attr('opacity', 0);
+    if (!opt.noRange) addZoom(el, svg, x, m, H);
     for (const b of bands) {
       svg.append('path').attr('fill', b.color).attr('stroke', 'none')
         .attr('d', d3.area().defined((r) => num(r[b.lo]) !== null && num(r[b.hi]) !== null).x((r, i) => x(xs[i])).y0((r) => y(num(r[b.lo]))).y1((r) => y(num(r[b.hi])))(rows));
@@ -370,7 +413,9 @@ window.dash = (() => {
   };
 
   // Bar chart: stacked when series > 1; optional overlay line series
-  window.oc.bars = (el, rows, xkey, series, opt = {}) => {
+  window.oc.bars = (el, rowsAll, xkey, series, opt = {}) => {
+    el.__redraw = () => window.oc.bars(el, rowsAll, xkey, series, opt);
+    const rows = opt.range ? clip(el, rowsAll, xkey) : rowsAll;
     el.replaceChildren();
     const W = el.clientWidth || 400, H = el.clientWidth < 520 ? 220 : 260;
     const m = { t: 20, r: 24, b: 24, l: 40 };
@@ -510,7 +555,7 @@ window.dash = (() => {
   chart('ch-wti', 'fx_daily', (el, rows) => oc.line(el, rows.filter((r) => r.wti !== null && r.wti !== ''), 'date', [{ key: 'wti', label: 'WTI', color: C.orange }], { xfmt: d3.utcFormat('%y.%m'), pfmt: d3.format('.0f') }));
   chart('ch-krprice', 'kr_prices', (el, rows) => oc.line(el, from(rows, 'month', '2019-01'), 'month', [
     { key: 'cpi_yoy', label: '소비자물가', color: C.teal, width: 2.5 }, { key: 'ppi_yoy', label: '생산자물가', color: C.ink }]));
-  chart('ch-gdp', 'kr_gdp', (el, rows) => oc.bars(el, from(rows, 'quarter', '2019Q1'), 'quarter', [{ key: 'gdp_qoq', label: '전기비', color: C.teal }], { lines: [{ key: 'gdp_yoy', label: '전년동기비', color: C.ink }], xfmt: qfmt, allTicks: true }));
+  chart('ch-gdp', 'kr_gdp', (el, rows) => oc.bars(el, from(rows, 'quarter', '2019Q1'), 'quarter', [{ key: 'gdp_qoq', label: '전기비', color: C.teal }], { lines: [{ key: 'gdp_yoy', label: '전년동기비', color: C.ink }], xfmt: qfmt, allTicks: true, range: true }));
   chart('ch-us', 'us_macro', (el, rows) => oc.line(el, rows, 'month', [
     { key: 'fed_funds', label: '기준금리', color: C.grey }, { key: 'ust_10y', label: '국채 10년', color: C.teal, width: 2.5 }, { key: 'cpi_yoy', label: 'CPI', color: C.blue }, { key: 'core_pce_yoy', label: 'Core PCE', color: C.orange }]));
   chart('ch-vac', 'office_vacancy', (el, rows) => oc.line(el, rows, 'quarter', [
@@ -525,7 +570,7 @@ window.dash = (() => {
   });
   chart('ch-deals', 'office_deals', (el, rows) => oc.bars(el, rows, 'quarter', [
     { key: 'office', label: '오피스', color: C.teal }, { key: 'logistics', label: '물류', color: C.blue }, { key: 'retail', label: '리테일', color: C.orange }, { key: 'hotel', label: '호텔', color: C.grey }],
-    { xfmt: qfmt, allTicks: true, lastLabel: (r, t) => `${d3.format('.1f')(t)}조` }));
+    { xfmt: qfmt, allTicks: true, range: true, lastLabel: (r, t) => `${d3.format('.1f')(t)}조` }));
   chart('ch-supply', 'office_supply', (el, rows) => oc.bars(el, rows, 'year', [
     { key: 'cbd', label: 'CBD', color: C.teal }, { key: 'gbd', label: 'GBD', color: C.blue }, { key: 'ybd', label: 'YBD', color: C.orange }], { allTicks: true }));
   chart('ch-firms', 'active_firms', (el, rows) => oc.bars(el, rows, 'year', [{ key: 'active_firms_k', label: '활동기업(천 개)', color: C.teal }],
@@ -582,13 +627,19 @@ window.dash = (() => {
   chart('ch-region', 'office_region_trend', (el, rows) => oc.line(el, rows, 'quarter', [
     { key: 'cbd', label: 'CBD', color: C.teal, width: 2.5, noEnd: true }, { key: 'gbd', label: 'GBD', color: C.blue, noEnd: true }, { key: 'ybd', label: 'YBD(여의도마포)', color: C.orange, noEnd: true },
     { key: 'cbd_new', label: 'CBD(개편 후)', color: C.teal }, { key: 'gbd_new', label: 'GBD(개편 후)', color: C.blue }, { key: 'ybd_new', label: 'YBD(개편 후)', color: C.orange }],
-    { xfmt: d3.utcFormat('%Y'), pfmt: d3.format('.1f'), efmt: d3.format('.1f'), tipSkipNull: true, mark: { at: '2026Q3', text: '표본 개편' } }));
+    { pfmt: d3.format('.1f'), efmt: d3.format('.1f'), tipSkipNull: true, mark: { at: '2026Q3', text: '표본 개편' } }));
   for (const k of ['cbd', 'gbd', 'ybd']) {
     chart(`ch-out-${k}`, 'vacancy_outlook', (el, rows) => oc.line(el, rows, 'year', [
       { key: k, label: '실적', color: C.ink, width: 2.5, noEnd: true }, { key: `${k}_base`, label: '기본', color: C.teal, width: 2, dash: '5 3' }],
-      { xfmt: (d) => `'${d3.utcFormat('%y')(d)}`, pfmt: d3.format('.1f'), efmt: d3.format('.1f'), zero: true, tipSkipNull: true,
+      { xfmt: (d) => `'${d3.utcFormat('%y')(d)}`, pfmt: d3.format('.1f'), efmt: d3.format('.1f'), zero: true, tipSkipNull: true, noRange: true,
         bands: [{ lo: `${k}_lo`, hi: `${k}_hi`, label: '낙관~비관', color: 'color-mix(in srgb,#00BBAB 22%,transparent)', tip: C.teal }] }));
   }
+  const spanBtns = [...document.querySelectorAll('.oc-range button')];
+  for (const btn of spanBtns) btn.addEventListener('click', () => {
+    window.oc.span = btn.dataset.span ? +btn.dataset.span : null;
+    for (const o of spanBtns) o.setAttribute('aria-pressed', String(o === btn));
+    for (const el of document.querySelectorAll('.oc-fig')) { el.__zoom = null; if (el.__redraw) el.__redraw(); }
+  });
 }
 </script>
 
