@@ -124,6 +124,25 @@ HOUSE_FC = [
     ('젠스타메이트', '2025.01', '2026년 말 / 2029년', '8.7 / 14 이상', '–', '–', '–'),
 ]
 
+
+def house_from_dashboard():
+    """대시보드 원문의 HOUSE_FC 를 읽어 두 곳이 어긋나지 않게 한다. 못 읽으면 위 목록을 쓴다"""
+    import re
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dashboard_source.html')
+    try:
+        t = open(src, encoding='utf-8').read()
+        body = t[t.index('const HOUSE_FC = ['):]; body = body[:body.index('];')]
+        rows = []
+        for m in re.finditer(r"\{([^}]*)\}", body):
+            f = dict(re.findall(r"(\w+):\s*'((?:[^'\\]|\\.)*)'", m.group(1)))
+            rows.append(tuple(f.get(k, '') or '–' for k in ('h', 'd', 't', 's', 'cbd', 'gbd', 'ybd')))
+        return rows or None
+    except Exception:
+        return None
+
+
+HOUSE_FC = house_from_dashboard() or HOUSE_FC
+
 # ---------- 양식 ----------
 prs = Presentation(TEMPLATE)
 sld = prs.slides._sldIdLst
@@ -261,6 +280,9 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
             ser.format.fill.solid(); ser.format.fill.fore_color.rgb = rgb(color)
         # 레이블: 끝에서부터 step 간격, 마지막 값은 굵게
         idx = [] if label_every == 0 else [i for i in range(n - 1, -1, -step)]
+        k = [x[0] for x in series].index(nm)
+        if line_kind and len(series) >= 3 and k > 0:  # 계열이 많으면 첫 계열만 중간 값, 나머지는 끝 값만
+            idx = [] if '오차' in nm else [max((i for i in range(n) if vals[i] is not None), default=n - 1)]
         for i in idx:
             if vals[i] is None or (vals[i] == 0 and not line_kind): continue
             dl = ser.points[i].data_label
@@ -411,7 +433,7 @@ s = page('02 오피스 시장', '3. 권역별 비교',
          f"부동산원 권역별 공실률({qlbl(rq3)}): " + ', '.join(f"{r['region']} {num(r['vacancy']):.1f}%" for r in region),
          ['부동산원은 등급 구분 없이 표본 전체를 본 값이라 A급만 본 CBRE 공실률과 기준이 다릅니다.',
           '2026년 3분기부터 표본과 권역이 바뀌어(여의도마포 → 여의도) 개편 전후 값을 다른 계열로 나눴습니다.'])
-tab(s, L, 2.05, CW, f'권역별 공실률·임대료 ({qlbl(rq3)})'); tab(s, R, 2.05, CW, '권역별 공실률 추이')
+tab(s, L, 2.05, CW, f'권역별 공실률 ({qlbl(rq3)})'); tab(s, R, 2.05, CW, '권역별 공실률 추이')
 c = chart(s, L, CY, CW, CH, XL_CHART_TYPE.COLUMN_CLUSTERED, [r['region'] for r in region], [('공실률', [num(r['vacancy']) for r in region], TEAL, 0, False)], '%', '0.0', label_every=1, gap=80)
 tr = rtrend
 chart(s, R, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [qlbl(r['quarter']) for r in tr],
@@ -420,13 +442,13 @@ chart(s, R, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [qlbl(r['quarter']) for r in
 source(s, L, '한국부동산원 R-ONE 상업용부동산 임대동향조사'); source(s, R, '한국부동산원 R-ONE (2026년 3분기 표본 개편)')
 
 s = page('02 오피스 시장', '4. 공실률 전망과 하우스별 비교',
-         'Newmark 전망상 CBD 공실률은 2029년 19.5%까지 상승, 하우스별 2026년 CBD 전망은 7~10%대',
+         (lambda e: f"Newmark 전망상 CBD 공실률은 {e['year'].rstrip('E')}년 {num(e['cbd_base']):.1f}%까지 상승" if e else 'Newmark 권역별 공실률 전망과 하우스별 비교')(max((r for r in outlook if r['year'].endswith('E') and num(r['cbd_base']) is not None), key=lambda r: num(r['cbd_base']), default=None)) + ', 점선은 과거 오차 범위',
          ['오차 범위: 부동산원 권역별 공실률에서 1·2·3년 뒤 실제로 움직인 폭의 80%가 들어오는 크기(대시보드 참고).',
           '하우스마다 조사 대상과 권역 경계가 달라 같은 시점이라도 숫자가 다릅니다.'])
 tab(s, L, 2.05, CW, '권역별 공실률 실적과 Newmark 전망'); tab(s, R, 2.05, CW, '하우스별 공실률 전망 (%)')
 ol = outlook
 merged = lambda k: [num(r[k]) if num(r[k]) is not None else num(r[f'{k}_base']) for r in ol]
-chart(s, L, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [r['year'] for r in ol], [('CBD', merged('cbd'), TEAL, 2.25, False), ('GBD', merged('gbd'), BLUE, 1.5, False), ('YBD', merged('ybd'), ORANGE, 1.5, False)], '%, E는 전망', '0.0', label_every=1)
+chart(s, L, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [r['year'] for r in ol], [('CBD', merged('cbd'), TEAL, 2.25, False), ('GBD', merged('gbd'), BLUE, 1.5, False), ('YBD', merged('ybd'), ORANGE, 1.5, False), ('CBD 오차 하단', [num(r['cbd_lo']) for r in ol], GREY, 1, True), ('CBD 오차 상단', [num(r['cbd_hi']) for r in ol], GREY, 1, True)], '%, E는 전망', '0.0', label_every=1)
 table(s, R, CY + 0.05, CW, [('하우스', '발표', '대상', '서울', 'CBD', 'GBD', 'YBD')] + HOUSE_FC, [0.72, 0.62, 0.78, 0.7, 0.7, 0.5, 0.52], 6.5)
 source(s, L, 'Newmark Research (수동 입력), 2026년 이후는 전망'); source(s, R, 'Savills, CBRE, 알스퀘어, 젠스타메이트 공개 리포트·보도자료')
 
