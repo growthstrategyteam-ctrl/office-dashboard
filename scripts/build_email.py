@@ -14,7 +14,8 @@ y, m, dd = d['asof'].split('-')
 date_ko = f'{y}년 {int(m)}월 {int(dd)}일'
 vname, vcolor = SIG[d['verdict']]
 c = d['counts']
-FONT = "font-family:'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Pretendard,Arial,sans-serif;"
+FONT = ""  # 글꼴은 바깥 표 한 곳에만 지정하고 안쪽은 물려받는다(메일 크기 절약)
+FONT0 = "font-family:'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif;"
 
 
 def kpi_cell(k):
@@ -72,15 +73,18 @@ def page(img_map, img_vac):
     imgs = ''
     for src, alt, cap in ((img_map, '서울 3대 업무권역 공실률·임대료 지도', '권역 지도 (대시보드 화면)'), (img_vac, '공실률 추이 차트', '공실률 추이 (대시보드 화면)')):
         if src:
-            imgs += (f'<tr><td style="padding:6px 28px 0"><img src="{src}" width="584" alt="{alt}" style="display:block;width:100%;max-width:584px;height:auto;border:1px solid {LINE};border-radius:6px"></td></tr>'
-                     f'<tr><td style="padding:4px 28px 0;font-size:11px;color:{MUTE};{FONT}">{cap}</td></tr>')
+            imgs += (f'<tr><td style="padding:6px 28px 0"><a href="{BASE}" target="_blank" style="text-decoration:none"><img src="{src}" width="584" alt="{alt}" style="display:block;width:100%;max-width:584px;height:auto;border:1px solid {LINE};border-radius:6px"></a></td></tr>'
+                     f'<tr><td style="padding:4px 28px 0;font-size:11px;color:{MUTE};{FONT}">{cap} · 누르면 대시보드가 열립니다</td></tr>')
     return f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오피스 시장 주간 브리프</title></head>
 <body style="margin:0;padding:0;background:{BG}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG};{FONT0}"><tr><td align="center" style="padding:24px 12px;{FONT0}">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE};{FONT0}">
 <tr><td style="background:{TEAL};padding:24px 28px;{FONT}">
 <div style="font-size:12px;color:#E6FBF8;letter-spacing:.02em">경영지원본부 성장전략팀 · {date_ko} 기준</div>
 <div style="font-size:24px;font-weight:700;color:#ffffff;margin-top:6px">🏢 오피스 시장 주간 브리프</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td style="border-radius:24px;background:#ffffff">
+<a href="{BASE}" target="_blank" style="display:inline-block;padding:12px 22px;border-radius:24px;background:#ffffff;color:{TEAL};font-size:15px;font-weight:700;text-decoration:none;{FONT}">📊 대시보드 보러 가기 →</a>
+</td></tr></table>
 </td></tr>
 <tr><td style="padding:22px 28px 0;{FONT}">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
@@ -99,8 +103,11 @@ def page(img_map, img_vac):
 {section('시장 국면 신호')}
 <tr><td style="padding:0 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
 <tr>{th('지표')}{th('현재')}{th('판정')}</tr>{phase_rows}</table></td></tr>
-<tr><td align="center" style="padding:26px 22px 8px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
-{button('대시보드 열기', BASE, True)}{button('PPT 리포트', BASE + 'office_market_report.pptx', False)}{button('엑셀 원데이터', BASE + 'office_market_data.xlsx', False)}
+<tr><td style="padding:28px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border-radius:8px;background:{TEAL}">
+<a href="{BASE}" target="_blank" style="display:block;padding:16px 20px;border-radius:8px;background:{TEAL};color:#ffffff;font-size:17px;font-weight:700;text-decoration:none;text-align:center;{FONT}">📊 대시보드에서 전체 지표 보기 →</a>
+</td></tr></table></td></tr>
+<tr><td align="center" style="padding:4px 22px 8px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+{button('⬇ PPT 리포트', BASE + 'office_market_report.pptx', False)}{button('⬇ 엑셀 원데이터', BASE + 'office_market_data.xlsx', False)}
 </tr></table></td></tr>
 <tr><td style="padding:18px 28px 24px;border-top:1px solid {LINE};font-size:11px;line-height:1.6;color:{MUTE};{FONT}">
 출처: 한국은행 ECOS, 통계청 KOSIS(고용률·활동기업, 시범서비스 기반), 한국부동산원 R-ONE, FRED, CBRE·Colliers·Newmark·코람코·알스퀘어 등 공개 리포트. 민간 리서치 수치의 저작권은 각 사에 있으며, 해석은 참고용입니다.<br>
