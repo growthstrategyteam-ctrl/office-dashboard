@@ -536,4 +536,40 @@ text(s, L, 4.4, 9.1, 0.5, ['청록 배지가 붙은 대시보드 지표는 매�
 
 prs.core_properties.title = '오피스 시장 대시보드 주간 지표 리포트'
 prs.save(OUT)
+
+# 주간 메일(build_email.py)이 같은 숫자를 쓰도록 요약을 함께 남긴다
+def _summary():
+    rows, verdict = phase()
+    fxr = [r for r in fx if num(r['usdkrw']) is not None]; fl = fxr[-1]
+    import datetime as _dt
+    wk = (_dt.date.fromisoformat(fl['date']) - _dt.timedelta(days=7)).isoformat()
+    fp = next((r for r in reversed(fxr) if r['date'] <= wk), None)
+    lv = lambda rows_, k: last(rows_, k)
+    b, k10, pc, bs, el, cl = lv(rates, 'base_rate'), lv(rates, 'ktb_10y'), lv(prices, 'cpi_yoy'), lv(bsi, 'bsi_all'), lv(emp, 'seoul'), lv(cons, 'starts_12m')
+    va, vs = lv(vac, 'a_grade_cbre'), lv(vac, 'seoul_reb')
+    rq = sorted({r['quarter'] for r in rent if r['segment'].endswith('A급')})
+    arent = {r['segment'][:3]: num(r['rent_k_per_pyeong']) for r in rent if rq and r['quarter'] == rq[-1] and r['segment'].endswith('A급')}
+    return {
+        'asof': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d'),
+        'verdict': verdict, 'counts': {k: sum(1 for *_, x in rows if x == k) for k in ('landlord', 'neutral', 'tenant')},
+        'phase': [{'name': a, 'value': b_, 'rule': c, 'signal': d} for a, b_, c, d in rows],
+        'kpi': [
+            {'label': '기준금리', 'value': f"{num(b['base_rate']):.2f}%", 'note': mlbl(b['month'])},
+            {'label': '국고채 10년', 'value': f"{num(k10['ktb_10y']):.2f}%", 'note': f"{mlbl(k10['month'])} 평균"},
+            {'label': '원/달러', 'value': f"{num(fl['usdkrw']):,.1f}원", 'note': f"{fl['date'][5:].replace('-', '/')} · 전주 대비 {sgn(num(fl['usdkrw']) - num(fp['usdkrw']), '원') if fp else '–'}"},
+            {'label': '소비자물가', 'value': f"{num(pc['cpi_yoy']):.1f}%", 'note': mlbl(pc['month'])},
+            {'label': '전산업 BSI', 'value': f"{num(bs['bsi_all']):.0f}", 'note': mlbl(bs['month'])},
+            {'label': '서울 고용률', 'value': f"{num(el['seoul']):.1f}%", 'note': mlbl(el['month'])},
+            {'label': '상업용 착공', 'value': f"{num(cl['starts_12m']):,.0f}만㎡", 'note': f"{mlbl(cl['month'])} · 최근 12개월"},
+            {'label': 'A급 공실률', 'value': f"{num(va['a_grade_cbre']):.1f}%", 'note': f"{qlbl(va['quarter'])} · CBRE"},
+            {'label': '서울 전역 공실률', 'value': f"{num(vs['seoul_reb']):.1f}%", 'note': f"{qlbl(vs['quarter'])} · 부동산원"},
+        ],
+        'region': [{'region': r['region'], 'quarter': r['quarter'], 'vacancy': num(r['vacancy']), 'rent_py': num(r['rent_k_py']), 'a_rent': arent.get(str(r['region'])[:3])} for r in region],
+        'a_rent_quarter': rq[-1] if rq else None,
+        'note': [r['text'] for r in note],
+    }
+try:
+    json.dump(_summary(), open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'report_summary.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+except Exception as e:
+    print('summary skipped:', e)
 print('wrote', OUT, len(prs.slides), 'slides')
