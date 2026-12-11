@@ -111,12 +111,23 @@ window.dash = (() => {
 .oc-range button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--oc-line);background:transparent;color:var(--oc-ink);cursor:pointer}
 .oc-range button[aria-pressed="true"]{background:var(--oc-teal);border-color:var(--oc-teal);color:#fff}
 .oc-range small{color:var(--oc-mute);font-size:12px;flex:1 1 260px}
+.oc-jump{display:flex;flex-wrap:wrap;gap:2px 16px;width:100%;padding-bottom:6px;margin-bottom:2px;border-bottom:1px dashed var(--oc-line)}
+.oc-jump a{color:var(--oc-mute);font-weight:600;text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+.oc-jump a:hover,.oc-jump a.on{color:var(--oc-teal);border-bottom-color:var(--oc-teal)}
+.oc-sec,.oc-card{scroll-margin-top:96px}
+.oc-sec>h2[role=button]{cursor:pointer;display:flex;align-items:center;gap:0;user-select:none}
+.oc-sec>h2[role=button]::after{content:'접기 ▴';margin-left:auto;font-size:12px;font-weight:600;color:var(--oc-mute);border:1px solid var(--oc-line);border-radius:999px;padding:2px 10px}
+.oc-sec.closed>h2[role=button]::after{content:'펼치기 ▾';color:var(--oc-teal);border-color:var(--oc-teal)}
+.oc-sec.closed>h2{margin-bottom:6px}
+.oc-sec.closed>.oc-grid,.oc-sec.closed>.oc-assume,.oc-sec.closed>p{display:none}
+.oc-kpi[role=link]{cursor:pointer;transition:border-color .15s}
+.oc-kpi[role=link]:hover,.oc-kpi[role=link]:focus-visible{border-color:var(--oc-teal)}
 .oc-nav{margin-top:2px}
 .oc-nav .oc-nav-t{font-size:11px;fill:var(--oc-mute);font-variant-numeric:tabular-nums}
 .oc-nav .oc-knob{fill:#fff;stroke:var(--oc-teal);stroke-width:1.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
 .oc-unit{margin:0 0 -4px;text-align:right;font-size:12px;color:var(--oc-mute)}
 .oc-reset{position:absolute;top:0;right:0;font:inherit;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--oc-teal);background:var(--color-bg);color:var(--oc-teal);cursor:pointer;z-index:3}
-@media (max-width:600px){.oc-fig svg{height:220px}.oc-fig{min-height:220px}.oc-sig:not(.oc-htbl) th:last-child,.oc-sig:not(.oc-htbl) td:last-child{display:none}.oc-rule-m{display:block}}
+@media (max-width:600px){.oc-range small{display:none}.oc-jump{gap:2px 12px;font-size:12px}.oc-fig svg{height:220px}.oc-fig{min-height:220px}.oc-sig:not(.oc-htbl) th:last-child,.oc-sig:not(.oc-htbl) td:last-child{display:none}.oc-rule-m{display:block}}
 </style>
 
 <div class="oc">
@@ -152,7 +163,7 @@ window.dash = (() => {
   </section>
 
   <div class="oc-range" role="group" aria-label="차트 기간 선택">
-    <span>차트 기간</span><button type="button" data-span="1" aria-pressed="false">1년</button><button type="button" data-span="3" aria-pressed="false">3년</button><button type="button" data-span="5" aria-pressed="false">5년</button><button type="button" data-span="" aria-pressed="true">전체</button>
+    <nav class="oc-jump" aria-label="섹션 바로가기"><a href="#read">00 시장 읽기</a><a href="#macro">01 거시 경제</a><a href="#office">02 오피스 시장</a><a href="#demand">03 선행지표</a></nav><span>차트 기간</span><button type="button" data-span="1" aria-pressed="false">1년</button><button type="button" data-span="3" aria-pressed="false">3년</button><button type="button" data-span="5" aria-pressed="false">5년</button><button type="button" data-span="" aria-pressed="true">전체</button>
     <small>차트 아래 막대의 양 끝 손잡이를 끌거나 차트 위를 좌우로 끌면 그 구간만 보여요. 두 번 누르거나 '전체 보기'를 누르면 돌아옵니다.</small>
   </div>
 
@@ -295,7 +306,7 @@ window.dash = (() => {
     </div>
   </section>
 
-<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 원/달러 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 상업용 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 기준금리·국채 10년·CPI·Core PCE, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료, 공실률 전망 범위 계산 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 실질임대료, 2026 공실률 전망 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li><li><b>코람코자산신탁 R&amp;S, 알스퀘어</b>: 상업용 부동산 거래규모 (수동 입력)</li><li><b>Savills, 쿠시먼앤드웨이크필드, 알스퀘어, 젠스타메이트, NAI코리아, JLL</b>: 하우스별 공실률 전망과 같은 하우스 실적 (공개 보도자료·기사 인용, 수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.11 09:20 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
+<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 원/달러 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 상업용 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 기준금리·국채 10년·CPI·Core PCE, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료, 공실률 전망 범위 계산 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 실질임대료, 2026 공실률 전망 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li><li><b>코람코자산신탁 R&amp;S, 알스퀘어</b>: 상업용 부동산 거래규모 (수동 입력)</li><li><b>Savills, 쿠시먼앤드웨이크필드, 알스퀘어, 젠스타메이트, NAI코리아, JLL</b>: 하우스별 공실률 전망과 같은 하우스 실적 (공개 보도자료·기사 인용, 수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.11 09:24 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
   <footer class="oc-foot">
     <p>청록 배지가 붙은 지표는 매주 한국은행 ECOS, FRED, KOSIS, 한국부동산원 R-ONE에서 새로 받아옵니다. 회색 배지는 민간 리포트나 연간 통계라 분기·연 단위로 직접 입력합니다.</p>
     <p>CBRE, Colliers, Newmark 등 민간 리서치 수치는 각 사 공개 보고서를 인용한 것이며, 저작권은 각 사에 있습니다.</p>
@@ -808,6 +819,41 @@ window.dash = (() => {
     for (const o of spanBtns) o.setAttribute('aria-pressed', String(o === btn));
     for (const el of document.querySelectorAll('.oc-fig')) { el.__zoom = null; if (el.__redraw) el.__redraw(); }
   });
+  // 섹션 바로가기, KPI 타일을 누르면 관련 차트로 이동, 지금 보고 있는 섹션 표시
+  // 섹션 제목을 누르면 접고 펼친다. 휴대폰에서는 00 시장 읽기만 펼친 채 시작
+  const openSec = (sec, open) => {
+    sec.classList.toggle('closed', !open);
+    sec.querySelector(':scope > h2')?.setAttribute('aria-expanded', String(open));
+    if (open) { for (const f of sec.querySelectorAll('.oc-fig')) if (f.__redraw) f.__redraw(); dispatchEvent(new Event('resize')); }
+  };
+  for (const sec of document.querySelectorAll('.oc-sec')) {
+    const h = sec.querySelector(':scope > h2');
+    if (!h) continue;
+    h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', 'true');
+    const flip = () => openSec(sec, sec.classList.contains('closed'));
+    h.addEventListener('click', flip);
+    h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  }
+  if (matchMedia('(max-width:600px)').matches) for (const id of ['macro', 'office', 'demand']) { const s = document.getElementById(id); if (s) openSec(s, false); }
+  const go = (id) => {
+    const el = document.getElementById(id), sec = el?.closest('.oc-sec');
+    if (sec?.classList.contains('closed')) openSec(sec, true);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const jumps = [...document.querySelectorAll('.oc-jump a')];
+  for (const a of jumps) a.addEventListener('click', (e) => { e.preventDefault(); go(a.getAttribute('href').slice(1)); });
+  const KMAP = { 'kpi-base': 'c-krrates', 'kpi-ktb': 'c-krrates', 'kpi-fx': 'c-fx', 'kpi-cpi': 'c-krprice', 'kpi-gdp': 'c-gdp', 'kpi-vac': 'c-vac' };
+  for (const [k, c] of Object.entries(KMAP)) {
+    const t = document.getElementById(k);
+    if (!t) continue;
+    t.tabIndex = 0; t.setAttribute('role', 'link'); t.title = '눌러서 관련 차트 보기';
+    t.addEventListener('click', () => go(c));
+    t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(c); } });
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) for (const a of jumps) a.classList.toggle('on', a.getAttribute('href') === `#${e.target.id}`); }, { rootMargin: '-35% 0px -60% 0px' });
+    for (const id of ['read', 'macro', 'office', 'demand']) { const s = document.getElementById(id); if (s) io.observe(s); }
+  }
   const UNIT = { 'ch-krrates': '%', 'ch-fx': '원', 'ch-krprice': '%', 'ch-gdp': '%', 'ch-wti': '달러/배럴', 'ch-us': '%', 'ch-vac': '%', 'ch-rent': '천 원/평·월', 'ch-deals': '조 원', 'ch-supply': '만㎡', 'ch-region': '%', 'ch-out-cbd': '%', 'ch-out-gbd': '%', 'ch-out-ybd': '%', 'ch-firms': '천 개', 'ch-bsi': '지수', 'ch-emp': '%', 'ch-build': '만㎡', 'ch-hits': '%' };
   for (const [k, u] of Object.entries(UNIT)) {
     const fig = document.querySelector(`.oc-fig[data-draw="${k}"]`);
