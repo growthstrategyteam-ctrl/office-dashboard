@@ -71,6 +71,7 @@ window.dash = (() => {
 .oc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--oc-mute);margin:0;padding:0;list-style:none}
 .oc-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .oc-legend i.sq{height:10px;width:10px}
+.oc-legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)!important}
 .oc-fig{position:relative;min-height:260px}
 .oc-fig svg{display:block;width:100%;height:260px;overflow:hidden}
 .oc-fig text{font-size:12px;fill:var(--cds-text-secondary,var(--oc-mute));font-family:inherit}
@@ -226,9 +227,9 @@ window.dash = (() => {
       </div>
       <div class="oc-card" id="c-rent">
         <div class="oc-tab"><h3>평당 월 실질임대료</h3><span class="oc-badge">수동 · CBRE, 한국부동산원<span data-draw="asof" data-src="office_rent" data-col="rent_k_per_pyeong"></span></span></div>
-        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>GBD A급</li><li><i style="background:var(--oc-blue)"></i>CBD A급</li><li><i style="background:var(--oc-orange)"></i>YBD A급</li><li><i style="background:var(--oc-grey)"></i>권역 전체(도심·강남·여의도)</li></ul>
+        <ul class="oc-legend"><li><i style="background:var(--oc-teal)"></i>CBD A급</li><li><i style="background:var(--oc-blue)"></i>GBD A급</li><li><i style="background:var(--oc-orange)"></i>YBD A급</li><li><i class="dash" style="--c:var(--oc-teal)"></i>도심 전체</li><li><i class="dash" style="--c:var(--oc-blue)"></i>강남 전체</li><li><i class="dash" style="--c:var(--oc-orange)"></i>여의도 전체</li></ul>
         <div class="oc-fig" data-draw="ch-rent" data-source="office_rent" role="img" aria-label="권역별 평당 월 실질임대료 추이"></div>
-        <p class="oc-src">천원/평·월 · 실질임대료는 명목임대료에 임대 인센티브를 반영한 유효 임대료 · 회색 권역 전체(부동산원)는 2026년 3분기부터 표본이 개편되고 여의도마포가 여의도로 바뀌어, 2분기→3분기 상승분에는 기준 변경 효과가 섞여 있습니다.</p>
+        <p class="oc-src">천원/평·월 · 실질임대료는 명목임대료에 임대 인센티브를 반영한 유효 임대료 · 실선은 CBRE A급, 같은 색 점선은 같은 권역의 부동산원 전체 값 · 음영 구간(2026년 3분기~)은 부동산원 표본 개편으로 여의도마포가 여의도로 바뀌는 등 기준이 달라, 2분기→3분기 상승분에는 기준 변경 효과가 섞여 있습니다.</p>
       </div>
       <div class="oc-card" id="c-deals">
         <div class="oc-tab"><h3>상업용 부동산 거래규모</h3><span class="oc-badge">수동 · 코람코 R&amp;S, 알스퀘어<span data-draw="asof" data-src="office_deals" data-col="office"></span></span></div>
@@ -312,7 +313,7 @@ window.dash = (() => {
     </div>
   </section>
 
-<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 원/달러 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 상업용 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 기준금리·국채 10년·CPI·Core PCE, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료, 공실률 전망 범위 계산 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 실질임대료, 2026 공실률 전망 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li><li><b>코람코자산신탁 R&amp;S, 알스퀘어</b>: 상업용 부동산 거래규모 (수동 입력)</li><li><b>Savills, 쿠시먼앤드웨이크필드, 알스퀘어, 젠스타메이트, NAI코리아, JLL</b>: 하우스별 공실률 전망과 같은 하우스 실적 (공개 보도자료·기사 인용, 수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.11 14:28 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
+<section class="oc-sec" id="sources"><h2><span>※</span>출처</h2><ul class="oc-assume" style="color:var(--oc-ink)"><li><b>한국은행 경제통계시스템(ECOS)</b>: 기준금리, 국고채, 원/달러 환율, 소비자·생산자물가, GDP, 기업경기실사지수(BSI), 상업용 건축 착공·허가</li><li><b>미국 세인트루이스 연준 FRED</b>: 미국 기준금리·국채 10년·CPI·Core PCE, WTI 유가</li><li><b>통계청 KOSIS</b>: 서울·경기 고용률(경제활동인구조사), 국내 활동기업 수(기업생태계 행정통계)</li><li><b>한국부동산원 R-ONE</b>: 오피스 임대동향: 서울 및 권역별 공실률·임대료, 공실률 전망 범위 계산 (권역 전체 실질임대료는 CBRE 자료와 함께 재구성한 수동 입력)</li><li><b>CBRE Research</b>: 주요 권역 A급 공실률, 권역별 A급 실질임대료, 2026 공실률 전망 (수동 입력)</li><li><b>Colliers Korea</b>: 연도별 Grade A 공급 예정 (수동 입력)</li><li><b>Newmark Research</b>: 권역별 공실률 실적·전망 (수동 입력)</li><li><b>코람코자산신탁 R&amp;S, 알스퀘어</b>: 상업용 부동산 거래규모 (수동 입력)</li><li><b>Savills, 쿠시먼앤드웨이크필드, 알스퀘어, 젠스타메이트, NAI코리아, JLL</b>: 하우스별 공실률 전망과 같은 하우스 실적 (공개 보도자료·기사 인용, 수동 입력)</li></ul><p class="oc-src" style="margin-top:8px">마지막 갱신: 2026.12.11 14:36 (한국시간). 민간 리서치 수치의 저작권은 각 사에 있습니다.</p></section>
   <footer class="oc-foot">
     <p>청록 배지가 붙은 지표는 매주 한국은행 ECOS, FRED, KOSIS, 한국부동산원 R-ONE에서 새로 받아옵니다. 회색 배지는 민간 리포트나 연간 통계라 분기·연 단위로 직접 입력합니다.</p>
     <p>CBRE, Colliers, Newmark 등 민간 리서치 수치는 각 사 공개 보고서를 인용한 것이며, 저작권은 각 사에 있습니다.</p>
@@ -461,9 +462,10 @@ window.dash = (() => {
         .attr('d', d3.area().defined((r) => num(r[b.lo]) !== null && num(r[b.hi]) !== null).x((r, i) => x(xs[i])).y0((r) => y(num(r[b.lo]))).y1((r) => y(num(r[b.hi])))(rows));
     }
     if (opt.mark) {
-      const mx = x(pdate(opt.mark.at));
+      const mx = opt.mark.prev ? (x(pdate(opt.mark.at)) + x(pdate(opt.mark.prev))) / 2 : x(pdate(opt.mark.at));
+      if (opt.mark.shade) svg.append('rect').attr('x', mx).attr('y', m.t).attr('width', Math.max(0, W - m.r - mx)).attr('height', H - m.b - m.t).attr('fill', 'var(--oc-mute)').attr('opacity', 0.08);
       svg.append('line').attr('x1', mx).attr('x2', mx).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--oc-mute)').attr('stroke-dasharray', '2 3');
-      svg.append('text').attr('x', mx - 4).attr('y', H - m.b - 6).attr('text-anchor', 'end').text(opt.mark.text);
+      svg.append('text').attr('x', mx - 4).attr('y', m.t - 6).attr('text-anchor', 'end').style('font-size', '11px').style('fill', 'var(--oc-mute)').text(opt.mark.text);
     }
     const placed = [];
     const free = (x0, y0, w) => x0 >= m.l - 6 && x0 + w <= W && !placed.some((q) => x0 < q[0] + q[2] && x0 + w > q[0] && Math.abs(y0 - q[1]) < 13) && y0 > 12 && y0 < H - m.b - 2;
@@ -662,9 +664,9 @@ window.dash = (() => {
     const qs = [...new Set(rows.map((r) => r.quarter))].sort();
     const wide = qs.map((q) => { const o = { quarter: q }; rows.filter((r) => r.quarter === q).forEach((r) => { o[r.segment] = r.rent_k_per_pyeong; }); return o; });
     oc.line(el, wide, 'quarter', [
-      { key: 'GBD A급', label: 'GBD A급', color: C.teal, width: 2.5 }, { key: 'CBD A급', label: 'CBD A급', color: C.blue }, { key: 'YBD A급', label: 'YBD A급', color: C.orange },
-      { key: '도심 전체', label: '도심 전체', color: C.grey, dash: '4 3' }, { key: '강남 전체', label: '강남 전체', color: C.grey, dash: '4 3' }, { key: '여의도 전체', label: '여의도 전체', color: C.grey, dash: '4 3' }],
-      { xfmt: (d) => `'${d3.utcFormat('%y')(d)} ${Math.floor(d.getUTCMonth() / 3) + 1}Q` });
+      { key: 'CBD A급', label: 'CBD A급', color: C.teal, width: 2.5 }, { key: 'GBD A급', label: 'GBD A급', color: C.blue, width: 2.5 }, { key: 'YBD A급', label: 'YBD A급', color: C.orange, width: 2.5 },
+      { key: '도심 전체', label: '도심 전체', color: C.teal, dash: '4 3' }, { key: '강남 전체', label: '강남 전체', color: C.blue, dash: '4 3' }, { key: '여의도 전체', label: '여의도 전체', color: C.orange, dash: '4 3' }],
+      { mark: { at: '2026Q3', prev: '2026Q2', text: '부동산원 표본 개편', shade: true }, xfmt: (d) => `'${d3.utcFormat('%y')(d)} ${Math.floor(d.getUTCMonth() / 3) + 1}Q` });
   });
   chart('ch-deals', 'office_deals', (el, rows) => oc.bars(el, rows, 'quarter', [
     { key: 'office', label: '오피스', color: C.teal }, { key: 'logistics', label: '물류', color: C.blue }, { key: 'retail', label: '리테일', color: C.orange }, { key: 'hotel', label: '호텔', color: C.grey }],

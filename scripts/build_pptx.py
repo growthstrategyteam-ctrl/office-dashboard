@@ -245,7 +245,35 @@ def set_categories(cd, cats):
     return True
 
 
-def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_every=None, legend=True, gap=None, overlap=None, skip=None):
+def divider(slide, c, x, y, w, h, n, idx, label):
+    """선 차트에서 idx번째 분기부터 기준이 바뀐 구간을 음영과 세로 점선으로 표시한다.
+    그림 영역 위치를 고정(manualLayout)해 두어야 도형 위치가 차트와 맞는다"""
+    from pptx.oxml.ns import qn
+    from lxml import etree
+    PX, PY, PW, PH = 0.11, 0.27, 0.85, 0.60
+    pa = c._chartSpace.find('.//' + qn('c:plotArea'))
+    old = pa.find(qn('c:layout'))
+    if old is not None: pa.remove(old)
+    lay = etree.SubElement(pa, qn('c:layout')); pa.remove(lay); pa.insert(0, lay)
+    ml = etree.SubElement(lay, qn('c:manualLayout'))
+    for tag, val in (('c:layoutTarget', 'inner'), ('c:xMode', 'edge'), ('c:yMode', 'edge'), ('c:x', PX), ('c:y', PY), ('c:w', PW), ('c:h', PH)):
+        etree.SubElement(ml, qn(tag)).set('val', str(val))
+    va = c._chartSpace.find('.//' + qn('c:valAx'))  # 점이 각 칸 가운데 오도록 고정(프로그램마다 기본값이 다름)
+    if va.find(qn('c:crossBetween')) is None:
+        cb = etree.Element(qn('c:crossBetween')); cb.set('val', 'between')
+        anchor = va.find(qn('c:crosses'))
+        if anchor is None: anchor = va.find(qn('c:crossesAt'))
+        anchor.addnext(cb)
+    xd = x + w * (PX + PW * idx / n); x1 = x + w * (PX + PW); y0 = y + h * PY; hh = h * PH
+    r = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(xd), Inches(y0), Inches(x1 - xd), Inches(hh))
+    r.fill.solid(); r.fill.fore_color.rgb = rgb(GREY); r.line.fill.background(); r.shadow.inherit = False
+    sf = r.fill._xPr.find(qn('a:solidFill'))[0]; etree.SubElement(sf, qn('a:alpha')).set('val', '15000')
+    ln = slide.shapes.add_connector(1, Inches(xd), Inches(y0), Inches(xd), Inches(y0 + hh))
+    ln.line.color.rgb = rgb(MUTE); ln.line.width = Pt(0.75); ln.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    text(slide, xd - 1.6, y0 - 0.17, 1.56, 0.16, label, 7, False, MUTE, align=PP_ALIGN.RIGHT)
+
+
+def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_every=None, legend=True, gap=None, overlap=None, skip=None, dash_pos=None, end_pos=None):
     """series: [(이름, 값 목록, 색, 굵기, 점선여부)]"""
     cd = CategoryChartData(); multi = set_categories(cd, cats)
     for nm, vals, *_ in series: cd.add_series(nm, vals)
@@ -287,6 +315,9 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
         k = [x[0] for x in series].index(nm)
         if line_kind and len(series) >= 3 and k > 0:  # 계열이 많으면 첫 계열만 중간 값, 나머지는 끝 값만
             idx = [] if '오차' in nm else [max((i for i in range(n) if vals[i] is not None), default=n - 1)]
+        if end_pos == 'dash_only' and line_kind and not dash:  # 실선 끝 값은 본문에 있으니 생략(점선 끝 값과 겹침 방지)
+            last = max((j for j in range(n) if vals[j] is not None), default=-1)
+            idx = [i for i in idx if i != last]
         for i in idx:
             if vals[i] is None or (vals[i] == 0 and not line_kind): continue
             dl = ser.points[i].data_label
@@ -300,7 +331,7 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
                 pos = XL_LABEL_POSITION.ABOVE if singles.index(k) % 2 == 0 else XL_LABEL_POSITION.BELOW
             else:
                 pos = None
-            dl.position = pos or (XL_LABEL_POSITION.RIGHT if dash else XL_LABEL_POSITION.ABOVE) if line_kind else (XL_LABEL_POSITION.CENTER if kind == XL_CHART_TYPE.COLUMN_STACKED else XL_LABEL_POSITION.OUTSIDE_END)
+            dl.position = pos or ((dash_pos or XL_LABEL_POSITION.RIGHT) if dash else XL_LABEL_POSITION.ABOVE) if line_kind else (XL_LABEL_POSITION.CENTER if kind == XL_CHART_TYPE.COLUMN_STACKED else XL_LABEL_POSITION.OUTSIDE_END)
     if unit: text(slide, x, y - 0.02, 1.6, 0.16, f'({unit})', 8, False, '7C7C7C')
     return c
 
@@ -410,7 +441,7 @@ source(s, L, 'FRED (St. Louis Fed)'); source(s, R, 'FRED (St. Louis Fed)')
 
 # ---------- 02 오피스 시장 ----------
 va, vs = last(vac, 'a_grade_cbre'), last(vac, 'seoul_reb')
-segs = ['GBD A급', 'CBD A급', 'YBD A급', '강남 전체', '도심 전체', '여의도 전체']
+segs = ['CBD A급', 'GBD A급', 'YBD A급', '도심 전체', '강남 전체', '여의도 전체']
 rq = sorted({r['quarter'] for r in rent})
 rv = {(r['quarter'], r['segment']): num(r['rent_k_per_pyeong']) for r in rent}
 lq = rq[-1]
@@ -420,10 +451,12 @@ s = page('02 오피스 시장', '1. 공실률 및 임대료',
           '부동산원 서울 전역 공실률은 2026년 3분기부터 표본이 바뀐 새 통계표 값이라 이전 분기와 바로 비교할 때 주의가 필요합니다.'])
 tab(s, L, 2.05, CW, '공실률 추이'); tab(s, R, 2.05, CW, '평당 월 실질임대료 추이')
 chart(s, L, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [qlbl(r['quarter']) for r in vac], [('주요 권역 A급(CBRE)', [num(r['a_grade_cbre']) for r in vac], TEAL, 2.25, False), ('서울 전역(부동산원)', [num(r['seoul_reb']) for r in vac], GREY, 1.5, False)], '%', '0.0', label_every=1)
-cols = [TEAL, BLUE, ORANGE, GREY, GREY, GREY]
-chart(s, R, CY, CW, CH, LINE, [qlbl(q) for q in rq], [(sg, [rv.get((q, sg)) for q in rq], cl, 2 if i < 3 else 1.25, i >= 3) for i, (sg, cl) in enumerate(zip(segs, cols))], '천 원/평·월', '0.0', label_every=2)
+cols = [TEAL, BLUE, ORANGE, TEAL, BLUE, ORANGE]  # 같은 권역은 같은 색, 부동산원 전체는 점선
+rc = chart(s, R, CY, CW, CH, LINE, [qlbl(q) for q in rq], [(sg, [rv.get((q, sg)) for q in rq], cl, 2 if i < 3 else 1.25, i >= 3) for i, (sg, cl) in enumerate(zip(segs, cols))], '천 원/평·월', '0.0', label_every=2, end_pos='dash_only')
+rc.value_axis.minimum_scale = 40  # 선 사이 간격을 넓혀 끝 숫자가 겹치지 않게
+if '2026Q3' in rq: divider(s, rc, R, CY, CW, CH, len(rq), rq.index('2026Q3'), '부동산원 표본 개편 →')
 source(s, L, f"CBRE Research(A급, '{va['quarter'][2:4]} {va['quarter'][5]}Q까지 수동 입력), 한국부동산원 R-ONE")
-source(s, R, f"CBRE Research, 한국부동산원 자료 재구성 ({qlbl(lq)}까지 수동 입력). 점선(부동산원 권역 전체)은 '26 3Q부터 표본 개편·여의도마포→여의도로 기준이 바뀜")
+source(s, R, f"CBRE Research, 한국부동산원 자료 재구성 ({qlbl(lq)}까지 수동 입력). 실선은 CBRE A급, 같은 색 점선은 부동산원 권역 전체. 음영 구간은 표본 개편(여의도마포→여의도)으로 기준이 다름")
 
 dl = deals[-1]; dsum = sum(num(dl[k]) or 0 for k in ('office', 'logistics', 'retail', 'hotel'))
 yrs = [r['year'] for r in supply]; stot = {r['year']: sum(num(r[k]) or 0 for k in ('cbd', 'gbd', 'ybd')) for r in supply}
