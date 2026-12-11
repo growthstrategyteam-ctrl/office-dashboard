@@ -276,6 +276,10 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
             ser.smooth = False
             from pptx.enum.chart import XL_MARKER_STYLE
             ser.marker.style = XL_MARKER_STYLE.NONE
+            if sum(v is not None for v in vals) == 1:  # 점 하나뿐인 계열(개편 후 첫 분기)은 점을 보이게
+                ser.marker.style = XL_MARKER_STYLE.CIRCLE; ser.marker.size = 5
+                ser.marker.format.fill.solid(); ser.marker.format.fill.fore_color.rgb = rgb(color)
+                ser.marker.format.line.color.rgb = rgb(color)
         else:
             ser.format.fill.solid(); ser.format.fill.fore_color.rgb = rgb(color)
         # 레이블: 끝에서부터 step 간격, 마지막 값은 굵게
@@ -291,7 +295,12 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
             run = dl.text_frame.paragraphs[0].runs[0]
             run.font.size = Pt(8 if i == n - 1 else 7); run.font.bold = i == n - 1; run.font.color.rgb = rgb(color if line_kind else INK)
             run.font.name = FONT
-            dl.position = XL_LABEL_POSITION.ABOVE if line_kind else (XL_LABEL_POSITION.CENTER if kind == XL_CHART_TYPE.COLUMN_STACKED else XL_LABEL_POSITION.OUTSIDE_END)
+            singles = [j for j, x in enumerate(series) if sum(v is not None for v in x[1]) == 1]
+            if line_kind and k in singles:  # 점 하나짜리 계열이 겹치지 않게 위·아래를 번갈아
+                pos = XL_LABEL_POSITION.ABOVE if singles.index(k) % 2 == 0 else XL_LABEL_POSITION.BELOW
+            else:
+                pos = None
+            dl.position = pos or (XL_LABEL_POSITION.RIGHT if dash else XL_LABEL_POSITION.ABOVE) if line_kind else (XL_LABEL_POSITION.CENTER if kind == XL_CHART_TYPE.COLUMN_STACKED else XL_LABEL_POSITION.OUTSIDE_END)
     if unit: text(slide, x, y - 0.02, 1.6, 0.16, f'({unit})', 8, False, '7C7C7C')
     return c
 
@@ -414,7 +423,7 @@ chart(s, L, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [qlbl(r['quarter']) for r in
 cols = [TEAL, BLUE, ORANGE, GREY, GREY, GREY]
 chart(s, R, CY, CW, CH, LINE, [qlbl(q) for q in rq], [(sg, [rv.get((q, sg)) for q in rq], cl, 2 if i < 3 else 1.25, i >= 3) for i, (sg, cl) in enumerate(zip(segs, cols))], '천 원/평·월', '0.0', label_every=2)
 source(s, L, f"CBRE Research(A급, '{va['quarter'][2:4]} {va['quarter'][5]}Q까지 수동 입력), 한국부동산원 R-ONE")
-source(s, R, f"CBRE Research, 한국부동산원 자료 재구성 ({qlbl(lq)}까지 수동 입력)")
+source(s, R, f"CBRE Research, 한국부동산원 자료 재구성 ({qlbl(lq)}까지 수동 입력). 점선(부동산원 권역 전체)은 '26 3Q부터 표본 개편·여의도마포→여의도로 기준이 바뀜")
 
 dl = deals[-1]; dsum = sum(num(dl[k]) or 0 for k in ('office', 'logistics', 'retail', 'hotel'))
 yrs = [r['year'] for r in supply]; stot = {r['year']: sum(num(r[k]) or 0 for k in ('cbd', 'gbd', 'ybd')) for r in supply}
