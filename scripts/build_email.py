@@ -1,10 +1,14 @@
-"""주간 메일 본문(HTML)을 만든다. build_pptx.py 가 남긴 report_summary.json 을 쓴다.
+"""월간(또는 분기 공실률 발표 주) 메일 본문(HTML)을 만든다. build_pptx.py 가 남긴 report_summary.json 을 쓴다.
 사용: python3 scripts/build_email.py report_summary.json <차트 이미지 폴더> <출력 폴더>
 출력: email.html(메일용, 이미지는 cid:att0, cid:att1), preview.html(미리보기용, 이미지 파일 경로), subject.txt
 차트 이미지(map.png, vac.png)는 scripts/email_shots.js 로 공개본 화면에서 잘라 만든다."""
 import json, os, sys, html
 
 SUM, IMG, OUT = sys.argv[1:4]
+# 4번째 인자: monthly(기본, 매달 셋째 주 월요일) 또는 quarter(부동산원 분기 공실률 발표 주)
+KIND = sys.argv[4] if len(sys.argv) > 4 else 'monthly'
+TAG = '[분기 공실률]' if KIND == 'quarter' else '[월간]'
+BRIEF = '오피스 시장 분기 공실률 브리프' if KIND == 'quarter' else '오피스 시장 월간 브리프'
 d = json.load(open(SUM, encoding='utf-8'))
 BASE = 'https://growthstrategyteam-ctrl.github.io/office-dashboard/'
 TEAL, INK, MUTE, LINE, BG = '#00BBAB', '#161819', '#646D70', '#E3E6E8', '#F5F7F8'
@@ -75,13 +79,13 @@ def page(img_map, img_vac):
         if src:
             imgs += (f'<tr><td style="padding:6px 28px 0"><a href="{BASE}" target="_blank" style="text-decoration:none"><img src="{src}" width="584" alt="{alt}" style="display:block;width:100%;max-width:584px;height:auto;border:1px solid {LINE};border-radius:6px"></a></td></tr>'
                      f'<tr><td style="padding:4px 28px 0;font-size:11px;color:{MUTE};{FONT}">{cap} · 누르면 대시보드가 열립니다</td></tr>')
-    return f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오피스 시장 주간 브리프</title></head>
+    return f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRIEF}</title></head>
 <body style="margin:0;padding:0;background:{BG}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG};{FONT0}"><tr><td align="center" style="padding:24px 12px;{FONT0}">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid {LINE};{FONT0}">
 <tr><td style="background:{TEAL};padding:24px 28px;{FONT}">
 <div style="font-size:12px;color:#E6FBF8;letter-spacing:.02em">경영지원본부 성장전략팀 · {date_ko} 기준</div>
-<div style="font-size:24px;font-weight:700;color:#ffffff;margin-top:6px">🏢 오피스 시장 주간 브리프</div>
+<div style="font-size:24px;font-weight:700;color:#ffffff;margin-top:6px">🏢 {BRIEF}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td style="border-radius:24px;background:#ffffff">
 <a href="{BASE}" target="_blank" style="display:inline-block;padding:12px 22px;border-radius:24px;background:#ffffff;color:{TEAL};font-size:15px;font-weight:700;text-decoration:none;{FONT}">📊 대시보드 보러 가기 →</a>
 </td></tr></table>
@@ -91,7 +95,7 @@ def page(img_map, img_vac):
 <td style="padding:8px 14px;border-radius:20px;background:#FFF4E8;border:1px solid {vcolor};font-size:15px;font-weight:700;color:{vcolor};{FONT}">● 시장 국면: {vname}</td>
 <td style="padding-left:10px;font-size:13px;color:{MUTE};{FONT}">임대인 우위 {c["landlord"]} · 균형 {c["neutral"]} · 임차인 우위 {c["tenant"]}</td>
 </tr></table></td></tr>
-{section('이번 주 한눈에')}
+{section('이번 호 한눈에')}
 <tr><td style="padding:0 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{notes}</table></td></tr>
 {section('핵심 지표')}
 <tr><td style="padding:0 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{kpi_rows}</table></td></tr>
@@ -111,7 +115,7 @@ def page(img_map, img_vac):
 </tr></table></td></tr>
 <tr><td style="padding:18px 28px 24px;border-top:1px solid {LINE};font-size:11px;line-height:1.6;color:{MUTE};{FONT}">
 출처: 한국은행 ECOS, 통계청 KOSIS(고용률·활동기업, 시범서비스 기반), 한국부동산원 R-ONE, FRED, CBRE·Colliers·Newmark·코람코·알스퀘어 등 공개 리포트. 민간 리서치 수치의 저작권은 각 사에 있으며, 해석은 참고용입니다.<br>
-이 메일은 매주 월요일 대시보드 자동 갱신 뒤 성장전략팀이 확인해 보냅니다.</td></tr>
+대시보드는 매주 월요일 자동 갱신됩니다. 이 메일은 매달 셋째 주 월요일, 그리고 부동산원 분기 공실률이 새로 나온 주에 성장전략팀이 확인해 보냅니다.</td></tr>
 </table></td></tr></table></body></html>'''
 
 
@@ -119,5 +123,5 @@ os.makedirs(OUT, exist_ok=True)
 has = lambda n: os.path.exists(os.path.join(IMG, n))
 open(os.path.join(OUT, 'email.html'), 'w', encoding='utf-8').write(page('cid:att0' if has('map.png') else None, ('cid:att1' if has('map.png') else 'cid:att0') if has('vac.png') else None))
 open(os.path.join(OUT, 'preview.html'), 'w', encoding='utf-8').write(page(os.path.abspath(os.path.join(IMG, 'map.png')) if has('map.png') else None, os.path.abspath(os.path.join(IMG, 'vac.png')) if has('vac.png') else None))
-open(os.path.join(OUT, 'subject.txt'), 'w', encoding='utf-8').write(f'[주간] 오피스 시장 브리프 ({y}.{m}.{dd}) · 시장 국면 {vname}')
+open(os.path.join(OUT, 'subject.txt'), 'w', encoding='utf-8').write(f'{TAG} 오피스 시장 브리프 ({y}.{m}.{dd}) · 시장 국면 {vname}')
 print('wrote', OUT)
