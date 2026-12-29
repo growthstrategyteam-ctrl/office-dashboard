@@ -271,9 +271,45 @@ def style_axis(ax, size=8, fmt=None):
     if fmt: ax.tick_labels.number_format = fmt; ax.tick_labels.number_format_is_linked = False
 
 
+def to_dates(cats):
+    """긴 시계열 축을 날짜 축으로 바꾼다. 반환: (날짜 목록, 기본 단위, 주 눈금 개월 수) 또는 None.
+    월(26.11)·분기('26 3Q)·일(date) 레이블을 날짜로 바꿔 PowerPoint 가 26.01 처럼 월 단위 레이블을 일정 간격으로 그리게 한다."""
+    import re
+    if cats and all(isinstance(c, datetime.date) for c in cats):
+        span = (cats[-1] - cats[0]).days / 30.4
+        return list(cats), 'days', 6 if span <= 36 else 12
+    if len(cats) <= 16: return None
+    ms = [re.match(r"^(\d{2})\.(\d{2})$", str(c)) for c in cats]
+    if all(ms):
+        return [datetime.date(2000 + int(m.group(1)), int(m.group(2)), 1) for m in ms], 'months', 12
+    qs = [re.match(r"^'(\d{2}) ?(\d)Q$", str(c)) for c in cats]
+    if all(qs):
+        return [datetime.date(2000 + int(m.group(1)), 3 * int(m.group(2)) - 2, 1) for m in qs], 'months', 12
+    return None
+
+
+def date_axis(c, base, major):
+    """dateAx 에 기본 단위와 주 눈금 간격(개월)을 넣는다"""
+    from pptx.oxml.ns import qn
+    from lxml import etree
+    ax = c._chartSpace.find('.//' + qn('c:dateAx'))
+    if ax is None: return
+    for tag in ('c:baseTimeUnit', 'c:majorUnit', 'c:majorTimeUnit', 'c:minorUnit', 'c:minorTimeUnit'):
+        for old in ax.findall(qn(tag)): ax.remove(old)
+    vals = (('c:baseTimeUnit', base), ('c:majorUnit', str(major)), ('c:majorTimeUnit', 'months'))
+    anchor = ax.find(qn('c:extLst'))
+    for tag, v in vals:
+        el = etree.Element(qn(tag)); el.set('val', v)
+        if anchor is not None: anchor.addprevious(el)
+        else: ax.append(el)
+    bp = ax.find(qn('c:txPr') + '/' + qn('a:bodyPr'))
+    if bp is not None: bp.set('rot', '0'); bp.set('vert', 'horz'); bp.set('wrap', 'none')
+
+
 def year_groups(cats):
     """긴 월별·주별·분기별 축이면 점마다 연도를 돌려준다(아니면 None). 축을 연도 묶음 2단으로 그려 레이블이 겹치지 않게 한다"""
     import re
+    return None  # 2단 연도 축은 쓰지 않는다: 월(26.11)·분기('26 3Q) 한 줄 레이블을 몇 칸마다 보여 준다
     if len(cats) <= 16: return None
     for pat in (r"^(\d{2})\.\d{2}$", r"^'(\d{2}) ?\dQ$"):
         ms = [re.match(pat, str(c)) for c in cats]
@@ -326,7 +362,11 @@ def divider(slide, c, x, y, w, h, n, idx, label):
 
 def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_every=None, legend=True, gap=None, overlap=None, skip=None, dash_pos=None, end_pos=None):
     """series: [(이름, 값 목록, 색, 굵기, 점선여부)]"""
-    cd = CategoryChartData(); multi = set_categories(cd, cats)
+    cd = CategoryChartData(); dt = to_dates(cats)
+    if dt:
+        cd.categories = dt[0]; cd.categories.number_format = 'yy.mm'; multi = False
+    else:
+        multi = set_categories(cd, cats)
     for nm, vals, *_ in series: cd.add_series(nm, vals)
     gf = slide.shapes.add_chart(kind, Inches(x), Inches(y), Inches(w), Inches(h), cd)
     c = gf.chart
@@ -341,9 +381,15 @@ def chart(slide, x, y, w, h, kind, cats, series, unit=None, fmt='0.0', label_eve
     style_axis(ca); ca.format.line.color.rgb = rgb(LIGHT)
     ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
     if multi: ca.major_tick_mark = XL_TICK_MARK.NONE
-    cat_skip(c, 1 if multi else (skip or max(1, -(-len(cats) // 9))))
+    if dt:
+        ca.tick_labels.number_format = 'yy.mm'; ca.tick_labels.number_format_is_linked = False
+        ca.major_tick_mark = XL_TICK_MARK.OUTSIDE
+        date_axis(c, dt[1], dt[2])
+    else:
+        cat_skip(c, 1 if multi else (skip or max(1, -(-len(cats) // 9))))
     plot = c.plots[0]
     if gap is not None: plot.gap_width = gap
+    if dt and kind in (XL_CHART_TYPE.COLUMN_CLUSTERED, XL_CHART_TYPE.COLUMN_STACKED): plot.gap_width = 0  # 날짜 축 막대는 한 달 폭이라 간격 없이
     if overlap is not None: plot.overlap = overlap
     n = len(cats)
     step = label_every or max(1, -(-n // 8))
@@ -508,7 +554,7 @@ tab(s, L, 2.05, CW, '한국 금리'); tab(s, R, 2.05, CW, '원/달러 환율')
 c, _ = series_of(rates, 'base_rate', '2019-01')
 chart(s, L, CY, CW, CH, LINE, [mlbl(x) for x in c], [('기준금리', series_of(rates, 'base_rate', '2019-01')[1], GREY, 1.5, False), ('국고채 3년', series_of(rates, 'ktb_3y', '2019-01')[1], BLUE, 1.5, False), ('국고채 10년', series_of(rates, 'ktb_10y', '2019-01')[1], TEAL, 2.25, False)], '%', '0.00', label_every=12, skip=12)
 wk = fxr[::5] + ([fxl] if fxr[::5][-1] is not fxl else [])
-chart(s, R, CY, CW, CH, LINE, [r['date'][2:7].replace('-', '.') for r in wk], [('원/달러', [num(r['usdkrw']) for r in wk], TEAL, 1.75, False)], '원', '#,##0', label_every=13, skip=13)
+chart(s, R, CY, CW, CH, LINE, [datetime.date.fromisoformat(r['date']) for r in wk], [('원/달러', [num(r['usdkrw']) for r in wk], TEAL, 1.75, False)], '원', '#,##0', label_every=13, skip=13)
 source(s, L, '한국은행 ECOS (월평균)'); source(s, R, '한국은행 ECOS (일별 15:30 종가, 주 단위로 표시)')
 
 pc, gq = last(prices, 'cpi_yoy'), last(gdp, 'gdp_yoy')
@@ -520,7 +566,7 @@ s = page('01 거시 경제', '2. 물가와 성장',
 tab(s, L, 2.05, CW, '한국 물가 상승률'); tab(s, R, 2.05, CW, '한국 GDP 성장률')
 c, _ = series_of(prices, 'cpi_yoy', '2019-01')
 chart(s, L, CY, CW, CH, LINE, [mlbl(x) for x in c], [('소비자물가', series_of(prices, 'cpi_yoy', '2019-01')[1], TEAL, 2.25, False), ('생산자물가', series_of(prices, 'ppi_yoy', '2019-01')[1], INK, 1.5, False)], '%, 전년동월비', '0.0', label_every=12, skip=12)
-gg = [r for r in gdp if r['quarter'] >= '2019Q1']
+gg = [r for r in gdp if r['quarter'] >= '2022Q1']
 ch = chart(s, R, CY, CW, CH, XL_CHART_TYPE.COLUMN_CLUSTERED, [qlbl(r['quarter']) for r in gg], [('전기비(계절조정)', [num(r['gdp_qoq']) for r in gg], TEAL, 0, False), ('전년동기비', [num(r['gdp_yoy']) for r in gg], '646D70', 0, False)], '%', '0.0', label_every=4, gap=40, overlap=-10, skip=4)
 source(s, L, '한국은행 ECOS'); source(s, R, '한국은행 ECOS (실질)')
 
@@ -532,7 +578,7 @@ s = page('01 거시 경제', '3. 국제유가와 미국 경제',
           'FRED 일별·월별 값이며, 원 보고서의 WTI 선물(Investing.com) 대신 현물 가격을 씁니다.'])
 tab(s, L, 2.05, CW, '국제유가(WTI)'); tab(s, R, 2.05, CW, '미국 금리와 물가')
 ww = wti[::5] + ([wl] if wti[::5][-1] is not wl else [])
-chart(s, L, CY, CW, CH, LINE, [r['date'][2:7].replace('-', '.') for r in ww], [('WTI 현물', [num(r['wti']) for r in ww], ORANGE, 1.75, False)], '달러/배럴', '#,##0', label_every=13, skip=13)
+chart(s, L, CY, CW, CH, LINE, [datetime.date.fromisoformat(r['date']) for r in ww], [('WTI 현물', [num(r['wti']) for r in ww], ORANGE, 1.75, False)], '달러/배럴', '#,##0', label_every=13, skip=13)
 c, _ = series_of(us, 'fed_funds')
 chart(s, R, CY, CW, CH, LINE, [mlbl(x) for x in c], [('기준금리', series_of(us, 'fed_funds')[1], GREY, 1.5, False), ('국채 10년', series_of(us, 'ust_10y')[1], TEAL, 2.25, False), ('CPI', series_of(us, 'cpi_yoy')[1], BLUE, 1.5, False), ('Core PCE', series_of(us, 'core_pce_yoy')[1], ORANGE, 1.5, False)], '%, 물가는 전년동월비', '0.0', label_every=12, skip=12)
 source(s, L, 'FRED (St. Louis Fed)'); source(s, R, 'FRED (St. Louis Fed)')
@@ -693,8 +739,8 @@ s = page('03 임차 수요·공급 선행지표', '2. 고용과 착공',
 tab(s, L, 2.05, CW, '서울·경기 고용률'); tab(s, R, 2.05, CW, '상업용 건축 착공·허가 (최근 12개월 합계)')
 c = [r['month'] for r in emp]
 chart(s, L, CY, CW, CH, LINE, [mlbl(x) for x in c], [('서울', [num(r['seoul']) for r in emp], TEAL, 2.25, False), ('경기', [num(r['gyeonggi']) for r in emp], BLUE, 1.5, False)], '%', '0.0', label_every=12, skip=12)
-c, _ = series_of(cons, 'starts_12m')
-chart(s, R, CY, CW, CH, LINE, [mlbl(x) for x in c], [('착공', series_of(cons, 'starts_12m')[1], TEAL, 2.25, False), ('허가', series_of(cons, 'permits_12m')[1], GREY, 1.5, False)], '만㎡', '#,##0', label_every=12, skip=12)
+c, _ = series_of(cons, 'starts_12m', '2019-01')
+chart(s, R, CY, CW, CH, LINE, [mlbl(x) for x in c], [('착공', series_of(cons, 'starts_12m', '2019-01')[1], TEAL, 2.25, False), ('허가', series_of(cons, 'permits_12m', '2019-01')[1], GREY, 1.5, False)], '만㎡', '#,##0', label_every=12, skip=12)
 source(s, L, '통계청 KOSIS 경제활동인구조사'); source(s, R, '한국은행 ECOS')
 
 # ---------- 출처 ----------
