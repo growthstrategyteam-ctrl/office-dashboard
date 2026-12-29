@@ -143,6 +143,57 @@ def house_from_dashboard():
 
 HOUSE_FC = house_from_dashboard() or HOUSE_FC
 
+
+def _dash_src():
+    try:
+        return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dashboard_source.html'), encoding='utf-8').read()
+    except Exception:
+        return ''
+
+
+def hits_from_dashboard():
+    """대시보드 HOUSE_HIT(과거 전망과 실제)를 읽는다. 못 읽으면 빈 목록"""
+    import re
+    t = _dash_src()
+    try:
+        body = t[t.index('const HOUSE_HIT = ['):]; body = body[:body.index('];')]
+    except ValueError:
+        return []
+    out = []
+    for m in re.finditer(r"\{([^}]*)\}", body):
+        f = {}
+        for k, v in re.findall(r"(\w+):\s*('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|-?[\d.]+)", m.group(1)):
+            f[k] = v[1:-1] if v[0] in '\'"' else float(v)
+        out.append(f)
+    return out
+
+
+def hit_err(r):
+    """실제 − 전망. 범위 전망은 범위 끝까지의 거리, 범위 안이면 0 (대시보드 hitErr 와 같은 규칙)"""
+    a = r['a']
+    if r.get('f') is not None: e = a - r['f']
+    elif r.get('lo') is not None and a < r['lo']: e = a - r['lo']
+    elif r.get('hi') is not None and a > r['hi']: e = a - r['hi']
+    else: e = 0
+    return round(e, 1)
+
+
+def seoul_map():
+    """대시보드의 서울 25개 구 윤곽(SEOUL)을 읽는다"""
+    t = _dash_src()
+    try:
+        i = t.index('const SEOUL = ') + len('const SEOUL = '); j = t.index(';\n', i)
+        return json.loads(t[i:j])
+    except (ValueError, json.JSONDecodeError):
+        return None
+
+
+HOUSE_HIT = hits_from_dashboard()
+SEOUL = seoul_map()
+MAPR = [('CBD', 'CBD 도심', ('중구', '종로구'), TEAL, (300, 222), (300, 150)),
+        ('GBD', 'GBD 강남', ('강남구', '서초구'), BLUE, (392, 372), (470, 300)),
+        ('YBD', 'YBD 여의도', ('영등포구',), ORANGE, (204, 316), (110, 380))]
+
 # ---------- 양식 ----------
 prs = Presentation(TEMPLATE)
 sld = prs.slides._sldIdLst
@@ -383,6 +434,53 @@ def series_of(rows, key, since=None, xkey='month'):
 L, R, CY, CW, CH = 0.44, 5.09, 2.39, 4.54, 2.85
 LINE = XL_CHART_TYPE.LINE
 
+# 주간 메일(build_email.py)이 같은 숫자를 쓰도록 요약을 함께 남긴다
+def _summary():
+    rows, verdict = phase()
+    fxr = [r for r in fx if num(r['usdkrw']) is not None]; fl = fxr[-1]
+    import datetime as _dt
+    wk = (_dt.date.fromisoformat(fl['date']) - _dt.timedelta(days=7)).isoformat()
+    fp = next((r for r in reversed(fxr) if r['date'] <= wk), None)
+    lv = lambda rows_, k: last(rows_, k)
+    b, k10, pc, bs, el, cl = lv(rates, 'base_rate'), lv(rates, 'ktb_10y'), lv(prices, 'cpi_yoy'), lv(bsi, 'bsi_all'), lv(emp, 'seoul'), lv(cons, 'starts_12m')
+    va, vs = lv(vac, 'a_grade_cbre'), lv(vac, 'seoul_reb')
+    rq = sorted({r['quarter'] for r in rent if r['segment'].endswith('A급')})
+    arent = {r['segment'][:3]: num(r['rent_k_per_pyeong']) for r in rent if rq and r['quarter'] == rq[-1] and r['segment'].endswith('A급')}
+    return {
+        'asof': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d'),
+        'verdict': verdict, 'counts': {k: sum(1 for *_, x in rows if x == k) for k in ('landlord', 'neutral', 'tenant')},
+        'phase': [{'name': a, 'value': b_, 'rule': c, 'signal': d} for a, b_, c, d in rows],
+        'kpi': [
+            {'label': '기준금리', 'value': f"{num(b['base_rate']):.2f}%", 'note': mlbl(b['month'])},
+            {'label': '국고채 10년', 'value': f"{num(k10['ktb_10y']):.2f}%", 'note': f"{mlbl(k10['month'])} 평균"},
+            {'label': '원/달러', 'value': f"{num(fl['usdkrw']):,.1f}원", 'note': f"{fl['date'][5:].replace('-', '/')} · 전주 대비 {sgn(num(fl['usdkrw']) - num(fp['usdkrw']), '원') if fp else '–'}"},
+            {'label': '소비자물가', 'value': f"{num(pc['cpi_yoy']):.1f}%", 'note': mlbl(pc['month'])},
+            {'label': '전산업 BSI', 'value': f"{num(bs['bsi_all']):.0f}", 'note': mlbl(bs['month'])},
+            {'label': '서울 고용률', 'value': f"{num(el['seoul']):.1f}%", 'note': mlbl(el['month'])},
+            {'label': '상업용 착공', 'value': f"{num(cl['starts_12m']):,.0f}만㎡", 'note': f"{mlbl(cl['month'])} · 최근 12개월"},
+            {'label': 'A급 공실률', 'value': f"{num(va['a_grade_cbre']):.1f}%", 'note': f"{qlbl(va['quarter'])} · CBRE"},
+            {'label': '서울 전역 공실률', 'value': f"{num(vs['seoul_reb']):.1f}%", 'note': f"{qlbl(vs['quarter'])} · 부동산원"},
+        ],
+        'region': [{'region': r['region'], 'quarter': r['quarter'], 'vacancy': num(r['vacancy']), 'rent_py': num(r['rent_k_py']), 'a_rent': arent.get(str(r['region'])[:3])} for r in region],
+        'a_rent_quarter': rq[-1] if rq else None,
+        'note': [r['text'] for r in note],
+    }
+
+# ---------- 00 핵심 지표 ----------
+SUMMARY = _summary()
+s = page('00 이번 주 시장 읽기', '핵심 지표 한눈에', f"시장 국면 {SIG[SUMMARY['verdict']]} · 대시보드 맨 위 핵심 지표 9개", None)
+for n_, k_ in enumerate(SUMMARY['kpi']):
+    cx, cy = L + (n_ % 3) * 3.08, 1.45 + (n_ // 3) * 1.25
+    box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(cx), Inches(cy), Inches(2.94), Inches(1.1))
+    box.fill.solid(); box.fill.fore_color.rgb = rgb('FFFFFF'); box.line.color.rgb = rgb(LIGHT); box.line.width = Pt(0.75); box.shadow.inherit = False
+    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(cx), Inches(cy), Inches(2.94), Inches(0.05))
+    manual = k_['label'] in ('A급 공실률',)
+    bar.fill.solid(); bar.fill.fore_color.rgb = rgb(GREY if manual else TEAL); bar.line.fill.background(); bar.shadow.inherit = False
+    text(s, cx + 0.1, cy + 0.12, 2.75, 0.24, k_['label'], 10, True, MUTE)
+    text(s, cx + 0.1, cy + 0.36, 2.75, 0.42, k_['value'], 22, True, INK)
+    text(s, cx + 0.1, cy + 0.8, 2.75, 0.22, k_['note'], 8.5, False, MUTE)
+source(s, L, '대시보드 핵심 지표(청록 막대는 매주 자동, 회색 막대는 민간 리포트 수동 입력)')
+
 # ---------- 00 시장 읽기 ----------
 sigs, verdict = phase()
 cnt = {k: sum(1 for *_, s in sigs if s == k) for k in SIG}
@@ -471,28 +569,109 @@ chart(s, R, CY, CW, CH, XL_CHART_TYPE.COLUMN_STACKED, yrs, [(nm, [num(r[k]) for 
 source(s, L, f"코람코자산신탁 R&S, 알스퀘어 ({qlbl(dl['quarter'])}까지 수동 입력)"); source(s, R, 'Colliers Korea (수동 입력)')
 
 rq3 = region[0]['quarter'] if region else ''
-s = page('02 오피스 시장', '3. 권역별 비교',
+# 3. 권역 지도와 권역별 현황 (대시보드 '권역 지도'·'권역별 공실률·임대료')
+s = page('02 오피스 시장', '3. 권역 지도와 권역별 현황',
          f"부동산원 권역별 공실률({qlbl(rq3)}): " + ', '.join(f"{r['region']} {num(r['vacancy']):.1f}%" for r in region),
+         ['지도에 색칠한 구는 권역 위치를 보여 주는 표시이며, 부동산원 권역 경계와 정확히 같지는 않습니다.',
+          '임대료는 부동산원 평당 월 임대료(등급 구분 없음), A급 실질임대료는 인센티브를 반영한 CBRE 값입니다.'])
+tab(s, L, 2.05, CW, '서울 3대 업무권역 위치'); tab(s, R, 2.05, CW, f'권역별 공실률·임대료 ({qlbl(rq3)})')
+arent = {sg[:3]: rv.get((lq, sg)) for sg in ('CBD A급', 'GBD A급', 'YBD A급')}
+if SEOUL:
+    sc = min(CW / SEOUL['w'], (CH - 0.05) / SEOUL['h']); ox = L + (CW - SEOUL['w'] * sc) / 2; oy = CY + 0.02
+    home = {g: m for m in MAPR for g in m[2]}
+    import re as _re
+    for g, d in SEOUL['gu'].items():
+        for sub in _re.findall(r'M[^M]+', d):
+            pts = [(float(a), float(b)) for a, b in _re.findall(r'(-?[\d.]+),(-?[\d.]+)', sub)]
+            if len(pts) < 3: continue
+            fb = s.shapes.build_freeform(Inches(ox + pts[0][0] * sc), Inches(oy + pts[0][1] * sc), scale=1.0)
+            fb.add_line_segments([(Inches(ox + x_ * sc), Inches(oy + y_ * sc)) for x_, y_ in pts[1:]], close=True)
+            shp = fb.convert_to_shape(); shp.shadow.inherit = False
+            shp.fill.solid(); shp.fill.fore_color.rgb = rgb(home[g][3] if g in home else 'F1F3F4')
+            if g in home:
+                from pptx.oxml.ns import qn as _qn
+                from lxml import etree as _et
+                clr = shp.fill._xPr.find('.//' + _qn('a:srgbClr'))
+                a_ = _et.SubElement(clr, _qn('a:alpha')); a_.set('val', '35000')
+            shp.line.color.rgb = rgb('FFFFFF'); shp.line.width = Pt(0.5)
+            shp.name = f'구 {g}'
+    for key, name, gus, col, at, lab in MAPR:
+        r = next((x for x in region if str(x['region']).startswith(key)), None)
+        if not r: continue
+        ax_, ay_ = ox + at[0] * sc, oy + at[1] * sc; lx, ly = ox + lab[0] * sc, oy + lab[1] * sc
+        ln = s.shapes.add_connector(1, Inches(ax_), Inches(ay_), Inches(lx), Inches(ly)); ln.line.color.rgb = rgb(col); ln.line.width = Pt(1.25)
+        dot = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(ax_ - 0.04), Inches(ay_ - 0.04), Inches(0.08), Inches(0.08))
+        dot.fill.solid(); dot.fill.fore_color.rgb = rgb(col); dot.line.fill.background(); dot.shadow.inherit = False
+        lb = text(s, lx - 0.6, ly - 0.36, 1.2, 0.36, [name, f"{num(r['vacancy']):.1f}%"], 9, True, col, PP_ALIGN.CENTER)
+        lb.text_frame.paragraphs[1].runs[0].font.size = Pt(13); lb.text_frame.paragraphs[1].runs[0].font.color.rgb = rgb(INK)
+        lb.fill.solid(); lb.fill.fore_color.rgb = rgb('FFFFFF')
+    text(s, L + CW - 0.6, CY + 0.02, 0.55, 0.2, '서울', 8, False, MUTE, PP_ALIGN.RIGHT)
+rows = [('권역', '공실률', '임대료(평당 천 원)', 'A급 실질임대료')]
+for r in region:
+    rows.append((r['region'], f"{num(r['vacancy']):.1f}%", f1(num(r['rent_k_py'])), f1(arent.get(str(r['region'])[:3])) if str(r['region'])[:3] in arent else '–'))
+table(s, R, CY + 0.05, CW, rows, [1.2, 0.8, 1.17, 1.37], 8.5)
+cr = chart(s, R, CY + 0.05 + 0.24 * len(rows) + 0.3, CW, CH - 0.24 * len(rows) - 0.35, XL_CHART_TYPE.BAR_CLUSTERED, [r['region'] for r in region][::-1],
+           [('공실률(%)', [num(r['vacancy']) for r in region][::-1], TEAL, 0, False)], None, '0.0', label_every=1, legend=False, gap=60)
+cr.value_axis.visible = False; cr.value_axis.has_major_gridlines = False
+text(s, R, CY + 0.05 + 0.24 * len(rows) + 0.08, CW, 0.2, '공실률 막대 (%)', 8, False, '7C7C7C')
+source(s, L, '서울시 행정구역 경계(southkorea/seoul-maps), 한국부동산원 R-ONE')
+source(s, R, f'한국부동산원 R-ONE 임대동향조사({qlbl(rq3)}), CBRE Research(A급 실질임대료 {qlbl(lq)}, 평당 월 천 원)')
+
+s = page('02 오피스 시장', '4. 권역별 임대료와 공실률 추이',
+         f"부동산원 평당 월 임대료({qlbl(rq3)}, 천 원): " + ', '.join(f"{str(r['region']).split('(')[0]} {f1(num(r['rent_k_py']))}" for r in region) ,
          ['부동산원은 등급 구분 없이 표본 전체를 본 값이라 A급만 본 CBRE 공실률과 기준이 다릅니다.',
           '2026년 3분기부터 표본과 권역이 바뀌어(여의도마포 → 여의도) 개편 전후 값을 다른 계열로 나눴습니다.'])
-tab(s, L, 2.05, CW, f'권역별 공실률 ({qlbl(rq3)})'); tab(s, R, 2.05, CW, '권역별 공실률 추이')
-c = chart(s, L, CY, CW, CH, XL_CHART_TYPE.COLUMN_CLUSTERED, [r['region'] for r in region], [('공실률', [num(r['vacancy']) for r in region], TEAL, 0, False)], '%', '0.0', label_every=1, gap=80)
+tab(s, L, 2.05, CW, f'권역별 평당 월 임대료 ({qlbl(rq3)})'); tab(s, R, 2.05, CW, '권역별 공실률 추이')
+c = chart(s, L, CY, CW, CH, XL_CHART_TYPE.COLUMN_CLUSTERED, [r['region'] for r in region], [('임대료', [num(r['rent_k_py']) for r in region], BLUE, 0, False)], '천 원/평·월', '0.0', label_every=1, gap=80)
 tr = rtrend
 chart(s, R, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [qlbl(r['quarter']) for r in tr],
       [('CBD', [num(r['cbd']) for r in tr], TEAL, 2, False), ('GBD', [num(r['gbd']) for r in tr], BLUE, 1.5, False), ('YBD(여의도·마포)', [num(r['ybd']) for r in tr], ORANGE, 1.5, False),
        ('CBD(개편 후)', [num(r['cbd_new']) for r in tr], TEAL, 2, True), ('GBD(개편 후)', [num(r['gbd_new']) for r in tr], BLUE, 1.5, True), ('YBD(개편 후 여의도)', [num(r['ybd_new']) for r in tr], ORANGE, 1.5, True)], '%', '0.0', label_every=4)
 source(s, L, '한국부동산원 R-ONE 상업용부동산 임대동향조사'); source(s, R, '한국부동산원 R-ONE (2026년 3분기 표본 개편)')
 
-s = page('02 오피스 시장', '4. 공실률 전망과 하우스별 비교',
-         (lambda e: f"Newmark 전망상 CBD 공실률은 {e['year'].rstrip('E')}년 {num(e['cbd_base']):.1f}%까지 상승" if e else 'Newmark 권역별 공실률 전망과 하우스별 비교')(max((r for r in outlook if r['year'].endswith('E') and num(r['cbd_base']) is not None), key=lambda r: num(r['cbd_base']), default=None)) + ', 점선은 과거 오차 범위',
-         ['오차 범위: 부동산원 권역별 공실률에서 1·2·3년 뒤 실제로 움직인 폭의 80%가 들어오는 크기(대시보드 참고).',
-          '하우스마다 조사 대상과 권역 경계가 달라 같은 시점이라도 숫자가 다릅니다.'])
-tab(s, L, 2.05, CW, '권역별 공실률 실적과 Newmark 전망'); tab(s, R, 2.05, CW, '하우스별 공실률 전망 (%)')
+# 5. 공실률 전망과 오차 범위 (권역별 3개 차트, 대시보드 '공실률 전망과 오차 범위')
 ol = outlook
-merged = lambda k: [num(r[k]) if num(r[k]) is not None else num(r[f'{k}_base']) for r in ol]
-chart(s, L, CY, CW, CH, XL_CHART_TYPE.LINE_MARKERS, [r['year'] for r in ol], [('CBD', merged('cbd'), TEAL, 2.25, False), ('GBD', merged('gbd'), BLUE, 1.5, False), ('YBD', merged('ybd'), ORANGE, 1.5, False), ('CBD 오차 하단', [num(r['cbd_lo']) for r in ol], GREY, 1, True), ('CBD 오차 상단', [num(r['cbd_hi']) for r in ol], GREY, 1, True)], '%, E는 전망', '0.0', label_every=1)
-table(s, R, CY + 0.05, CW, [('하우스', '발표', '대상', '서울', 'CBD', 'GBD', 'YBD')] + HOUSE_FC, [0.72, 0.62, 0.78, 0.7, 0.7, 0.5, 0.52], 6.5)
-source(s, L, 'Newmark Research (수동 입력), 2026년 이후는 전망'); source(s, R, 'Savills, CBRE, 알스퀘어, 젠스타메이트 공개 리포트·보도자료')
+pk = max((r for r in ol if r['year'].endswith('E') and num(r['cbd_base']) is not None), key=lambda r: num(r['cbd_base']), default=None)
+s = page('02 오피스 시장', '5. 공실률 전망과 오차 범위 (1~3년)',
+         (f"Newmark 전망상 CBD 공실률은 {pk['year'].rstrip('E')}년 {num(pk['cbd_base']):.1f}%까지 상승" if pk else 'Newmark 권역별 공실률 전망') + ', 점선은 과거 변동폭 80% 범위',
+         ['기본선은 Newmark Research 권역별 전망, 범위는 부동산원 권역별 공실률이 1·2·3년 뒤 실제로 움직인 폭의 80%가 들어오는 크기입니다.',
+          '금리·BSI 회귀, 권역 패널, 추세, 착공 기반 공급 모델 모두 "1년 뒤에도 그대로"보다 꾸준히 낫지 않아 예측모델 대신 이 방식을 씁니다.'])
+TW = (9.12 - 0.2) / 3
+for n_, (k_, nm_, col_) in enumerate((('cbd', 'CBD', TEAL), ('gbd', 'GBD', BLUE), ('ybd', 'YBD', ORANGE))):
+    tx = L + n_ * (TW + 0.1)
+    tab(s, tx, 2.05, TW, nm_)
+    act = [num(r[k_]) for r in ol]; base = [num(r[f'{k_}_base']) for r in ol]
+    lastact = max((i for i, v in enumerate(act) if v is not None), default=None)
+    if lastact is not None and base[lastact] is None: base[lastact] = act[lastact]  # 실적 끝점과 전망선을 잇는다
+    chart(s, tx, CY + 0.2, TW, CH - 0.2, XL_CHART_TYPE.LINE_MARKERS, [r['year'][2:4] + ('E' if r['year'].endswith('E') else '') for r in ol],
+          [('실적', act, INK, 2, False), ('기본(Newmark)', base, col_, 2, False), ('오차 하단', [num(r[f'{k_}_lo']) for r in ol], GREY, 1, True), ('오차 상단', [num(r[f'{k_}_hi']) for r in ol], GREY, 1, True)],
+          None, '0.0', label_every=2, skip=1, legend=False)
+    text(s, tx, CY - 0.02, 1.2, 0.16, '(%, E는 전망)', 8, False, '7C7C7C')
+    leg = text(s, tx + 1.0, CY - 0.02, TW - 1.05, 0.16, '', 7.5, False, MUTE, PP_ALIGN.RIGHT)
+    para = leg.text_frame.paragraphs[0]; para.runs[0].text = ''
+    for t_, c_ in (('━ 실적  ', INK), ('━ 기본  ', col_), ('┅ 80% 범위', GREY)):
+        rr = para.add_run(); rr.text = t_; rr.font.size = Pt(7.5); rr.font.name = FONT; rr.font.color.rgb = rgb(c_)
+source(s, L, 'Newmark Research(기본선, 수동 입력), 한국부동산원 R-ONE(변동폭). 두 기관은 조사 대상이 달라 범위는 대략적인 불확실성 크기로만 봐 주세요')
+
+# 6. 하우스별 전망과 적중도 (대시보드 '하우스별 공실률 전망 비교'·'과거 전망은 얼마나 맞았나')
+errs = [hit_err(r) for r in HOUSE_HIT]
+near = sum(1 for e in errs if abs(e) <= 0.5); over = sum(1 for e in errs if e < -0.5)
+s = page('02 오피스 시장', '6. 하우스별 공실률 전망과 적중도',
+         f"과거 전망 {len(HOUSE_HIT)}건 중 {near}건이 실제와 0.5%p 안쪽이거나 범위 안, {over}건은 공실률을 높게 봄" if HOUSE_HIT else '하우스별 공실률 전망 비교',
+         ['하우스마다 조사 대상과 권역 경계가 달라 같은 시점이라도 숫자가 다릅니다.',
+          '하우스 전망은 방향은 대체로 맞지만 1년 뒤 수준은 ±1%p 정도 빗나갈 수 있다고 보는 것이 안전합니다.'])
+tab(s, L, 2.05, CW, '하우스별 공실률 전망 (%)'); tab(s, R, 2.05, CW, '과거 전망과 실제 (%)')
+table(s, L, CY + 0.05, CW, [('하우스', '발표', '대상', '서울', 'CBD', 'GBD', 'YBD')] + HOUSE_FC, [0.72, 0.62, 0.78, 0.7, 0.7, 0.5, 0.52], 6.5)
+if HOUSE_HIT:
+    fc = lambda r: f"{r['f']:.1f}" if r.get('f') is not None else (f"{r['lo']:g}~{r['hi']:g}" if r.get('lo') is not None else f"{r['hi']:g} 미만")
+    hrows = [('하우스', '발표', '대상', '권역', '전망', '실제', '차이')]
+    hcol = {}
+    for i_, (r, e) in enumerate(zip(HOUSE_HIT, errs), 1):
+        hrows.append((r['h'], r['d'], r['t'], r['r'], fc(r), f"{r['a']:.1f}", '범위 안' if e == 0 else f"{e:+.1f}%p"))
+        hcol[(i_, 6)] = TEAL if abs(e) <= 0.5 else (BLUE if e < 0 else ORANGE)
+    table(s, R, CY + 0.05, CW, hrows, [0.78, 0.6, 0.55, 0.55, 0.72, 0.6, 0.74], 7, colors=hcol)
+source(s, L, 'Savills, CBRE, 알스퀘어, 젠스타메이트, Newmark 공개 리포트·보도자료')
+source(s, R, '차이 = 실제 − 전망(범위 전망은 범위 끝까지 거리). 2026년 대상은 3분기 실적으로 중간 점검')
 
 # ---------- 03 선행지표 ----------
 fl, bl = firms[-1], last(bsi, 'bsi_all')
@@ -537,39 +716,8 @@ text(s, L, 4.4, 9.1, 0.5, ['청록 배지가 붙은 대시보드 지표는 매�
 prs.core_properties.title = '오피스 시장 대시보드 주간 지표 리포트'
 prs.save(OUT)
 
-# 주간 메일(build_email.py)이 같은 숫자를 쓰도록 요약을 함께 남긴다
-def _summary():
-    rows, verdict = phase()
-    fxr = [r for r in fx if num(r['usdkrw']) is not None]; fl = fxr[-1]
-    import datetime as _dt
-    wk = (_dt.date.fromisoformat(fl['date']) - _dt.timedelta(days=7)).isoformat()
-    fp = next((r for r in reversed(fxr) if r['date'] <= wk), None)
-    lv = lambda rows_, k: last(rows_, k)
-    b, k10, pc, bs, el, cl = lv(rates, 'base_rate'), lv(rates, 'ktb_10y'), lv(prices, 'cpi_yoy'), lv(bsi, 'bsi_all'), lv(emp, 'seoul'), lv(cons, 'starts_12m')
-    va, vs = lv(vac, 'a_grade_cbre'), lv(vac, 'seoul_reb')
-    rq = sorted({r['quarter'] for r in rent if r['segment'].endswith('A급')})
-    arent = {r['segment'][:3]: num(r['rent_k_per_pyeong']) for r in rent if rq and r['quarter'] == rq[-1] and r['segment'].endswith('A급')}
-    return {
-        'asof': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d'),
-        'verdict': verdict, 'counts': {k: sum(1 for *_, x in rows if x == k) for k in ('landlord', 'neutral', 'tenant')},
-        'phase': [{'name': a, 'value': b_, 'rule': c, 'signal': d} for a, b_, c, d in rows],
-        'kpi': [
-            {'label': '기준금리', 'value': f"{num(b['base_rate']):.2f}%", 'note': mlbl(b['month'])},
-            {'label': '국고채 10년', 'value': f"{num(k10['ktb_10y']):.2f}%", 'note': f"{mlbl(k10['month'])} 평균"},
-            {'label': '원/달러', 'value': f"{num(fl['usdkrw']):,.1f}원", 'note': f"{fl['date'][5:].replace('-', '/')} · 전주 대비 {sgn(num(fl['usdkrw']) - num(fp['usdkrw']), '원') if fp else '–'}"},
-            {'label': '소비자물가', 'value': f"{num(pc['cpi_yoy']):.1f}%", 'note': mlbl(pc['month'])},
-            {'label': '전산업 BSI', 'value': f"{num(bs['bsi_all']):.0f}", 'note': mlbl(bs['month'])},
-            {'label': '서울 고용률', 'value': f"{num(el['seoul']):.1f}%", 'note': mlbl(el['month'])},
-            {'label': '상업용 착공', 'value': f"{num(cl['starts_12m']):,.0f}만㎡", 'note': f"{mlbl(cl['month'])} · 최근 12개월"},
-            {'label': 'A급 공실률', 'value': f"{num(va['a_grade_cbre']):.1f}%", 'note': f"{qlbl(va['quarter'])} · CBRE"},
-            {'label': '서울 전역 공실률', 'value': f"{num(vs['seoul_reb']):.1f}%", 'note': f"{qlbl(vs['quarter'])} · 부동산원"},
-        ],
-        'region': [{'region': r['region'], 'quarter': r['quarter'], 'vacancy': num(r['vacancy']), 'rent_py': num(r['rent_k_py']), 'a_rent': arent.get(str(r['region'])[:3])} for r in region],
-        'a_rent_quarter': rq[-1] if rq else None,
-        'note': [r['text'] for r in note],
-    }
 try:
-    json.dump(_summary(), open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'report_summary.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(SUMMARY, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'report_summary.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 except Exception as e:
     print('summary skipped:', e)
 print('wrote', OUT, len(prs.slides), 'slides')
