@@ -1,6 +1,6 @@
 """월간(또는 분기 공실률 발표 주) 메일 본문(HTML)을 만든다. build_pptx.py 가 남긴 report_summary.json 을 쓴다.
 사용: python3 scripts/build_email.py report_summary.json <차트 이미지 폴더> <출력 폴더>
-출력: email.html(메일용, 이미지는 cid:att0, cid:att1), preview.html(미리보기용, 이미지 파일 경로), subject.txt
+출력: email.html(메일용, 이미지는 attachments.txt 순서대로 cid:att0, att1, …), preview.html(미리보기용, 이미지 파일 경로), subject.txt
 차트 이미지(map.png, vac.png)는 scripts/email_shots.js 로 공개본 화면에서 잘라 만든다."""
 import json, os, sys, html
 
@@ -10,7 +10,10 @@ KIND = sys.argv[4] if len(sys.argv) > 4 else 'monthly'
 TAG = '[분기 공실률]' if KIND == 'quarter' else '[월간]'
 BRIEF = '오피스 시장 분기 공실률 브리프' if KIND == 'quarter' else '오피스 시장 월간 브리프'
 d = json.load(open(SUM, encoding='utf-8'))
-BASE = 'https://growthstrategyteam-ctrl.github.io/office-dashboard/'
+BASE = 'https://growthstrategyteam-ctrl.github.io/office-dashboard/'  # 공개 페이지(파일 내려받기)
+DASH = 'https://claude.ai/artifact/DmaTLUBCJXNgJsr2GjFnzi'  # 대시보드 아티팩트: 이미지·버튼을 누르면 여기로 간다
+# 메일에 넣는 대시보드 화면(email_shots.js 가 만든 PNG). 있는 것만 순서대로 cid:att0, att1, … 로 붙는다
+SHOTS = [('map.png', '서울 3대 업무권역 공실률·임대료 지도', '권역 지도'), ('rent.png', '권역별 평당 월 실질임대료 차트', '평당 월 실질임대료'), ('vac.png', '공실률 추이 차트', '공실률 추이')]
 TEAL, INK, MUTE, LINE, BG = '#00BBAB', '#161819', '#646D70', '#E3E6E8', '#F5F7F8'
 SIG = {'landlord': ('임대인 우위', '#E07A00'), 'neutral': ('균형', '#7C858A'), 'tenant': ('임차인 우위', '#3D63F0')}
 e = html.escape
@@ -73,12 +76,12 @@ def button(label, url, primary):
             f'font-size:14px;font-weight:700;text-decoration:none;{FONT}">{label}</a></td>')
 
 
-def page(img_map, img_vac):
+def page(srcs):
+    """srcs: SHOTS 순서대로 (그림 주소, 설명, 캡션) 목록"""
     imgs = ''
-    for src, alt, cap in ((img_map, '서울 3대 업무권역 공실률·임대료 지도', '권역 지도 (대시보드 화면)'), (img_vac, '공실률 추이 차트', '공실률 추이 (대시보드 화면)')):
-        if src:
-            imgs += (f'<tr><td style="padding:6px 28px 0"><a href="{BASE}" target="_blank" style="text-decoration:none"><img src="{src}" width="584" alt="{alt}" style="display:block;width:100%;max-width:584px;height:auto;border:1px solid {LINE};border-radius:6px"></a></td></tr>'
-                     f'<tr><td style="padding:4px 28px 0;font-size:11px;color:{MUTE};{FONT}">{cap} · 누르면 대시보드가 열립니다</td></tr>')
+    for src, alt, cap in srcs:
+        imgs += (f'<tr><td style="padding:10px 28px 0"><a href="{DASH}" target="_blank" style="text-decoration:none"><img src="{src}" width="584" alt="{alt}" style="display:block;width:100%;max-width:584px;height:auto;border:1px solid {LINE};border-radius:6px"></a></td></tr>'
+                 f'<tr><td style="padding:4px 28px 0;font-size:11px;color:{MUTE};{FONT}">{cap} (대시보드 화면) · 누르면 대시보드가 열립니다</td></tr>')
     return f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{BRIEF}</title></head>
 <body style="margin:0;padding:0;background:{BG}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BG};{FONT0}"><tr><td align="center" style="padding:24px 12px;{FONT0}">
@@ -87,7 +90,7 @@ def page(img_map, img_vac):
 <div style="font-size:12px;color:#E6FBF8;letter-spacing:.02em">경영지원본부 성장전략팀 · {date_ko} 기준</div>
 <div style="font-size:24px;font-weight:700;color:#ffffff;margin-top:6px">🏢 {BRIEF}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:16px"><tr><td style="border-radius:24px;background:#ffffff">
-<a href="{BASE}" target="_blank" style="display:inline-block;padding:12px 22px;border-radius:24px;background:#ffffff;color:{TEAL};font-size:15px;font-weight:700;text-decoration:none;{FONT}">📊 대시보드 보러 가기 →</a>
+<a href="{DASH}" target="_blank" style="display:inline-block;padding:12px 22px;border-radius:24px;background:#ffffff;color:{TEAL};font-size:15px;font-weight:700;text-decoration:none;{FONT}">📊 대시보드 보러 가기 →</a>
 </td></tr></table>
 </td></tr>
 <tr><td style="padding:22px 28px 0;{FONT}">
@@ -108,20 +111,22 @@ def page(img_map, img_vac):
 <tr><td style="padding:0 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
 <tr>{th('지표')}{th('현재')}{th('판정')}</tr>{phase_rows}</table></td></tr>
 <tr><td style="padding:28px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border-radius:8px;background:{TEAL}">
-<a href="{BASE}" target="_blank" style="display:block;padding:16px 20px;border-radius:8px;background:{TEAL};color:#ffffff;font-size:17px;font-weight:700;text-decoration:none;text-align:center;{FONT}">📊 대시보드에서 전체 지표 보기 →</a>
+<a href="{DASH}" target="_blank" style="display:block;padding:16px 20px;border-radius:8px;background:{TEAL};color:#ffffff;font-size:17px;font-weight:700;text-decoration:none;text-align:center;{FONT}">📊 대시보드에서 전체 지표 보기 →</a>
 </td></tr></table></td></tr>
 <tr><td align="center" style="padding:4px 22px 8px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
 {button('⬇ PPT 리포트', BASE + 'office_market_report.pptx', False)}{button('⬇ 엑셀 원데이터', BASE + 'office_market_data.xlsx', False)}
 </tr></table></td></tr>
 <tr><td style="padding:18px 28px 24px;border-top:1px solid {LINE};font-size:11px;line-height:1.6;color:{MUTE};{FONT}">
 출처: 한국은행 ECOS, 통계청 KOSIS(고용률·활동기업, 시범서비스 기반), 한국부동산원 R-ONE, FRED, CBRE·Colliers·Newmark·코람코·알스퀘어 등 공개 리포트. 민간 리서치 수치의 저작권은 각 사에 있으며, 해석은 참고용입니다.<br>
-대시보드는 매주 월요일 자동 갱신됩니다. 이 메일은 매달 셋째 주 월요일, 그리고 부동산원 분기 공실률이 새로 나온 주에 성장전략팀이 확인해 보냅니다.</td></tr>
+대시보드는 매주 월요일 자동 갱신됩니다. 이 메일은 매달 둘째 주 월요일, 그리고 부동산원 분기 공실률이 새로 나온 주에 성장전략팀이 확인해 보냅니다. 대시보드가 열리지 않으면 <a href="{BASE}" style="color:{MUTE}">공개 페이지</a>에서도 볼 수 있습니다.</td></tr>
 </table></td></tr></table></body></html>'''
 
 
 os.makedirs(OUT, exist_ok=True)
 has = lambda n: os.path.exists(os.path.join(IMG, n))
-open(os.path.join(OUT, 'email.html'), 'w', encoding='utf-8').write(page('cid:att0' if has('map.png') else None, ('cid:att1' if has('map.png') else 'cid:att0') if has('vac.png') else None))
-open(os.path.join(OUT, 'preview.html'), 'w', encoding='utf-8').write(page(os.path.abspath(os.path.join(IMG, 'map.png')) if has('map.png') else None, os.path.abspath(os.path.join(IMG, 'vac.png')) if has('vac.png') else None))
+avail = [x for x in SHOTS if has(x[0])]
+open(os.path.join(OUT, 'email.html'), 'w', encoding='utf-8').write(page([(f'cid:att{k}', a, c) for k, (_, a, c) in enumerate(avail)]))
+open(os.path.join(OUT, 'preview.html'), 'w', encoding='utf-8').write(page([(os.path.abspath(os.path.join(IMG, f)), a, c) for f, a, c in avail]))
+open(os.path.join(OUT, 'attachments.txt'), 'w', encoding='utf-8').write('\n'.join(f for f, *_ in avail))  # create_draft 첨부 순서
 open(os.path.join(OUT, 'subject.txt'), 'w', encoding='utf-8').write(f'{TAG} 오피스 시장 브리프 ({y}.{m}.{dd}) · 시장 국면 {vname}')
 print('wrote', OUT)

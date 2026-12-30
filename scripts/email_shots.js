@@ -10,7 +10,7 @@ const [, , page_, out] = process.argv;
   await p.evaluate(() => document.querySelectorAll('h2[role=button][aria-expanded=false]').forEach((h) => h.click()));
   await p.addStyleTag({ content: '.oc-range{display:none!important} .oc-nav,.oc-range input{display:none!important}' });
   await p.waitForTimeout(600);
-  for (const [sel, name] of [['#c-map', 'map'], ['#c-vac', 'vac']]) {
+  for (const [sel, name] of [['#c-map', 'map'], ['#c-rent', 'rent'], ['#c-vac', 'vac']]) {
     const e = await p.$(sel);
     if (!e) continue;
     await e.scrollIntoViewIfNeeded();
