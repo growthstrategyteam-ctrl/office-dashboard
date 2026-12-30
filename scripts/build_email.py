@@ -11,7 +11,7 @@ TAG = '[분기 공실률]' if KIND == 'quarter' else '[월간]'
 BRIEF = '오피스 시장 분기 공실률 브리프' if KIND == 'quarter' else '오피스 시장 월간 브리프'
 d = json.load(open(SUM, encoding='utf-8'))
 BASE = 'https://growthstrategyteam-ctrl.github.io/office-dashboard/'  # 공개 페이지(파일 내려받기)
-DASH = 'https://claude.ai/artifact/DmaTLUBCJXNgJsr2GjFnzi'  # 대시보드 아티팩트: 이미지·버튼을 누르면 여기로 간다
+DASH = BASE  # 이미지·버튼을 누르면 로그인 없이 열리는 공개 페이지로 간다
 # 메일에 넣는 대시보드 화면(email_shots.js 가 만든 PNG). 있는 것만 순서대로 cid:att0, att1, … 로 붙는다
 SHOTS = [('map.png', '서울 3대 업무권역 공실률·임대료 지도', '권역 지도'), ('rent.png', '권역별 평당 월 실질임대료 차트', '평당 월 실질임대료'), ('vac.png', '공실률 추이 차트', '공실률 추이')]
 TEAL, INK, MUTE, LINE, BG = '#00BBAB', '#161819', '#646D70', '#E3E6E8', '#F5F7F8'
@@ -118,7 +118,7 @@ def page(srcs):
 </tr></table></td></tr>
 <tr><td style="padding:18px 28px 24px;border-top:1px solid {LINE};font-size:11px;line-height:1.6;color:{MUTE};{FONT}">
 출처: 한국은행 ECOS, 통계청 KOSIS(고용률·활동기업, 시범서비스 기반), 한국부동산원 R-ONE, FRED, CBRE·Colliers·Newmark·코람코·알스퀘어 등 공개 리포트. 민간 리서치 수치의 저작권은 각 사에 있으며, 해석은 참고용입니다.<br>
-대시보드는 매주 월요일 자동 갱신됩니다. 이 메일은 매달 둘째 주 월요일, 그리고 부동산원 분기 공실률이 새로 나온 주에 성장전략팀이 확인해 보냅니다. 대시보드가 열리지 않으면 <a href="{BASE}" style="color:{MUTE}">공개 페이지</a>에서도 볼 수 있습니다.</td></tr>
+대시보드는 매주 월요일 자동 갱신됩니다. 이 메일은 매달 둘째 주 월요일, 그리고 부동산원 분기 공실률이 새로 나온 주에 성장전략팀이 확인해 보냅니다.</td></tr>
 </table></td></tr></table></body></html>'''
 
 
