@@ -192,7 +192,7 @@ HOUSE_HIT = hits_from_dashboard()
 SEOUL = seoul_map()
 MAPR = [('CBD', 'CBD 도심', ('중구', '종로구'), TEAL, (300, 222), (300, 150)),
         ('GBD', 'GBD 강남', ('강남구', '서초구'), BLUE, (392, 372), (470, 300)),
-        ('YBD', 'YBD 여의도', ('영등포구',), ORANGE, (204, 316), (110, 380))]
+        ('YBD', 'YBD 여의도', ('영등포구',), ORANGE, (204, 316), (95, 445))]
 
 # ---------- 양식 ----------
 prs = Presentation(TEMPLATE)
@@ -645,12 +645,12 @@ if SEOUL:
         r = next((x for x in region if str(x['region']).startswith(key)), None)
         if not r: continue
         ax_, ay_ = ox + at[0] * sc, oy + at[1] * sc; lx, ly = ox + lab[0] * sc, oy + lab[1] * sc
-        ln = s.shapes.add_connector(1, Inches(ax_), Inches(ay_), Inches(lx), Inches(ly)); ln.line.color.rgb = rgb(col); ln.line.width = Pt(1.25)
+        ey = ly - 0.43 if ly > ay_ else ly  # 글상자 아래쪽에 있는 점이면 위 끝, 위쪽이면 아래 끝에 선을 붙인다
+        ln = s.shapes.add_connector(1, Inches(ax_), Inches(ay_), Inches(lx), Inches(ey)); ln.line.color.rgb = rgb(col); ln.line.width = Pt(1.25)
         dot = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(ax_ - 0.04), Inches(ay_ - 0.04), Inches(0.08), Inches(0.08))
         dot.fill.solid(); dot.fill.fore_color.rgb = rgb(col); dot.line.fill.background(); dot.shadow.inherit = False
         lb = text(s, lx - 0.6, ly - 0.36, 1.2, 0.36, [name, f"{num(r['vacancy']):.1f}%"], 9, True, col, PP_ALIGN.CENTER)
         lb.text_frame.paragraphs[1].runs[0].font.size = Pt(13); lb.text_frame.paragraphs[1].runs[0].font.color.rgb = rgb(INK)
-        lb.fill.solid(); lb.fill.fore_color.rgb = rgb('FFFFFF')
     text(s, L + CW - 0.6, CY + 0.02, 0.55, 0.2, '서울', 8, False, MUTE, PP_ALIGN.RIGHT)
 rows = [('권역', '공실률', '임대료(평당 천 원)', 'A급 실질임대료')]
 for r in region:
